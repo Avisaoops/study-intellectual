@@ -27,4 +27,6 @@ urlpatterns = [
     path('admin/', admin.site.urls),
     path('', home_redirect, name='home'),
     path('auth/', include('apps.accounts.urls')),
+    path('dashboard/', include('apps.courses.urls')), # Dashboard maps to course catalog for now
+    path('courses/', include('apps.courses.urls')),
 ]

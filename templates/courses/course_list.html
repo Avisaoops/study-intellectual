@@ -1,0 +1,28 @@
+{% extends 'base.html' %}
+{% block title %}My Courses — Study Intellectual{% endblock %}
+{% block content %}
+<div class="dashboard-header">
+    <h2>My Courses</h2>
+    <a href="{% url 'course_create' %}" class="btn-primary" style="width: auto; padding: 8px 16px; text-decoration: none; display: inline-block;">+ Create Course</a>
+</div>
+
+{% if courses %}
+    <div class="course-grid">
+        {% for course in courses %}
+            <div class="course-card">
+                <h3><a href="{% url 'course_detail' course.pk %}">{{ course.title }}</a></h3>
+                <p>{{ course.description|truncatechars:120 }}</p>
+                <div class="course-meta">
+                    <span>Topics: {{ course.topics.count }}</span>
+                    <span>Updated: {{ course.updated_at|date:"M d, Y" }}</span>
+                </div>
+            </div>
+        {% endfor %}
+    </div>
+{% else %}
+    <div class="empty-state">
+        <p>You don't have any courses yet.</p>
+        <a href="{% url 'course_create' %}" class="btn-primary" style="width: auto; display: inline-block; text-decoration: none;">Create your first course</a>
+    </div>
+{% endif %}
+{% endblock %}

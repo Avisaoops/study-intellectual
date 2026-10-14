@@ -1,0 +1,15 @@
+{% extends 'base.html' %}
+{% block title %}Create Course — Study Intellectual{% endblock %}
+{% block content %}
+<div class="auth-card" style="max-width: 600px;">
+    <h2>Create New Course</h2>
+    <p class="tagline">Organize your learning path into structured courses.</p>
+
+    <form method="post" class="auth-form">
+        {% csrf_token %}
+        {{ form.as_p }}
+        <button type="submit" class="btn-primary">Create Course</button>
+    </form>
+    <p style="text-align: center; margin-top: 15px;"><a href="{% url 'course_list' %}">Cancel</a></p>
+</div>
+{% endblock %}
