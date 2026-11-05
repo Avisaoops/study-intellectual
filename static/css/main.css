@@ -182,3 +182,62 @@ body {
     box-sizing: border-box;
     font-family: var(--font-sans);
 }
+.badge {
+    background: #e0e7ff;
+    color: #3730a3;
+    padding: 4px 8px;
+    border-radius: 4px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-transform: uppercase;
+}
+
+.topic-breadcrumb {
+    color: var(--text-secondary);
+    font-size: 0.9rem;
+    margin-top: 4px;
+}
+
+.concept-card {
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 24px;
+    margin-bottom: 20px;
+    box-shadow: 0 1px 3px rgb(0 0 0 / 0.05);
+}
+
+.concept-card h3 {
+    margin-top: 0;
+    font-size: 1.1rem;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 8px;
+}
+
+.relations-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.relation-chip {
+    background: #f1f5f9;
+    border: 1px solid var(--border);
+    padding: 6px 12px;
+    border-radius: 20px;
+    font-size: 0.85rem;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.relation-chip .rel-type {
+    color: var(--text-secondary);
+    font-size: 0.75rem;
+}
+
+.relation-chip a {
+    color: var(--accent);
+    text-decoration: none;
+    font-weight: 500;
+}

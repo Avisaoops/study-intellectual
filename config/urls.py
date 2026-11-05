@@ -29,4 +29,5 @@ urlpatterns = [
     path('auth/', include('apps.accounts.urls')),
     path('dashboard/', include('apps.courses.urls')), # Dashboard maps to course catalog for now
     path('courses/', include('apps.courses.urls')),
+    path('knowledge/', include('apps.knowledge.urls')),
 ]

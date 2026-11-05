@@ -1,0 +1,77 @@
+{% extends 'base.html' %}
+{% block title %}{{ concept.title }} — Study Intellectual{% endblock %}
+{% block content %}
+<p><a href="{% url 'course_detail' concept.topic.course.pk %}">← Back to {{ concept.topic.course.title }}</a></p>
+
+<div class="concept-header">
+    <span class="badge">{{ concept.get_difficulty_display }}</span>
+    <h2>{{ concept.title }}</h2>
+    <p class="topic-breadcrumb">Topic: {{ concept.topic.title }}</p>
+</div>
+
+<div class="concept-sections">
+    <section class="concept-card">
+        <h3>Definition</h3>
+        <p>{{ concept.definition }}</p>
+    </section>
+
+    {% if concept.explanation %}
+    <section class="concept-card">
+        <h3>Explanation</h3>
+        <p>{{ concept.explanation }}</p>
+    </section>
+    {% endif %}
+
+    {% if concept.example %}
+    <section class="concept-card">
+        <h3>Example</h3>
+        <p>{{ concept.example }}</p>
+    </section>
+    {% endif %}
+
+    <section class="concept-card">
+        <h3>Connected Concepts</h3>
+        <div class="relations-grid">
+            {% for rel in outgoing_rels %}
+                <div class="relation-chip">
+                    <span class="rel-type">{{ rel.get_relation_type_display }}</span>
+                    <a href="{% url 'concept_detail' rel.target_concept.pk %}">{{ rel.target_concept.title }}</a>
+                </div>
+            {% endfor %}
+            {% for rel in incoming_rels %}
+                <div class="relation-chip">
+                    <a href="{% url 'concept_detail' rel.source_concept.pk %}">{{ rel.source_concept.title }}</a>
+                    <span class="rel-type">({{ rel.get_relation_type_display }})</span>
+                </div>
+            {% endfor %}
+            {% if not outgoing_rels and not incoming_rels %}
+                <p style="color: var(--text-secondary); font-size: 0.9rem;">No connections mapped yet.</p>
+            {% endif %}
+        </div>
+
+        <details style="margin-top: 16px;">
+            <summary style="cursor: pointer; color: var(--accent); font-size: 0.9rem;">+ Add Concept Connection</summary>
+            <form method="post" class="auth-form" style="margin-top: 10px;">
+                {% csrf_token %}
+                {{ relation_form.as_p }}
+                <button type="submit" name="add_relation" class="btn-primary" style="padding: 6px 12px; font-size: 0.9rem;">Connect Concept</button>
+            </form>
+        </details>
+    </section>
+
+    <section class="concept-card">
+        <h3>My Notes</h3>
+        {% for note in notes %}
+            <div style="border-bottom: 1px solid var(--border); padding-bottom: 10px; margin-bottom: 10px;">
+                <strong>{{ note.title }}</strong>
+                <p style="font-size: 0.9rem; color: var(--text-secondary); white-space: pre-line;">{{ note.content }}</p>
+            </div>
+        {% endfor %}
+        <form method="post" class="auth-form" style="margin-top: 15px;">
+            {% csrf_token %}
+            {{ note_form.as_p }}
+            <button type="submit" name="add_note" class="btn-primary" style="padding: 6px 12px; font-size: 0.9rem;">Save Note</button>
+        </form>
+    </section>
+</div>
+{% endblock %}

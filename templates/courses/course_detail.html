@@ -1,0 +1,47 @@
+{% extends 'base.html' %}
+{% block title %}{{ course.title }} — Study Intellectual{% endblock %}
+{% block content %}
+<p><a href="{% url 'course_list' %}">← Back to Courses</a></p>
+<div class="course-detail-header">
+    <h2>{{ course.title }}</h2>
+    <p>{{ course.description }}</p>
+</div>
+
+<hr style="margin: 30px 0; border: 0; border-top: 1px solid var(--border);">
+
+<div class="topics-section">
+    <h3>Topics</h3>
+    {% if topics %}
+    <ul class="topic-list">
+        {% for topic in topics %}
+            <li class="topic-item">
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                    <strong>{{ topic.order }}. {{ topic.title }}</strong>
+                    <a href="{% url 'concept_create' topic.pk %}" style="font-size: 0.85rem; color: var(--accent); text-decoration: none;">+ Add Concept</a>
+                </div>
+                <p>{{ topic.description }}</p>
+                
+                {% if topic.concepts.all %}
+                    <ul style="margin-top: 10px; padding-left: 20px;">
+                        {% for concept in topic.concepts.all %}
+                            <li><a href="{% url 'concept_detail' concept.pk %}" style="color: var(--text-primary); text-decoration: none;">{{ concept.title }}</a> <span style="font-size: 0.8rem; color: var(--text-secondary);">({{ concept.get_difficulty_display }})</span></li>
+                        {% endfor %}
+                    </ul>
+                {% endif %}
+            </li>
+        {% endfor %}
+    </ul>
+    {% else %}
+        <p style="color: var(--text-secondary);">No topics added to this course yet.</p>
+    {% endif %}
+
+    <div class="auth-card" style="margin-top: 30px; max-width: 100%;">
+        <h4>Add New Topic</h4>
+        <form method="post" class="auth-form">
+            {% csrf_token %}
+            {{ topic_form.as_p }}
+            <button type="submit" class="btn-primary">Add Topic</button>
+        </form>
+    </div>
+</div>
+{% endblock %}

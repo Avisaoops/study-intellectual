@@ -1,0 +1,13 @@
+{% extends 'base.html' %}
+{% block title %}Create Concept — Study Intellectual{% endblock %}
+{% block content %}
+<div class="auth-card" style="max-width: 600px;">
+    <h2>Add Concept to "{{ topic.title }}"</h2>
+    <form method="post" class="auth-form">
+        {% csrf_token %}
+        {{ form.as_p }}
+        <button type="submit" class="btn-primary">Save Concept</button>
+    </form>
+    <p style="text-align: center; margin-top: 15px;"><a href="{% url 'course_detail' topic.course.pk %}">Cancel</a></p>
+</div>
+{% endblock %}
