@@ -1,0 +1,22 @@
+{% extends 'base.html' %}
+{% block title %}{{ quiz.title }} — Study Intellectual{% endblock %}
+{% block content %}
+<h2>{{ quiz.title }}</h2>
+<form method="post" class="auth-form" style="max-width: 100%;">
+    {% csrf_token %}
+    {% for q in questions %}
+        <div class="concept-card" style="margin-bottom: 20px;">
+            <p><strong>Question {{ forloop.counter }}:</strong> {{ q.text }}</p>
+            {% if q.hint %}<p style="font-size: 0.85rem; color: var(--text-secondary);">Hint: {{ q.hint }}</p>{% endif %}
+            
+            <div style="margin-top: 10px;">
+                <label><input type="radio" name="question_{{ q.id }}" value="A"> A) {{ q.option_a }}</label><br>
+                <label><input type="radio" name="question_{{ q.id }}" value="B"> B) {{ q.option_b }}</label><br>
+                {% if q.option_c %}<label><input type="radio" name="question_{{ q.id }}" value="C"> C) {{ q.option_c }}</label><br>{% endif %}
+                {% if q.option_d %}<label><input type="radio" name="question_{{ q.id }}" value="D"> D) {{ q.option_d }}</label><br>{% endif %}
+            </div>
+        </div>
+    {% endfor %}
+    <button type="submit" class="btn-primary">Submit Quiz</button>
+</form>
+{% endblock %}

@@ -1,0 +1,29 @@
+{% extends 'base.html' %}
+{% block title %}Review Flashcards — Study Intellectual{% endblock %}
+{% block content %}
+<h2>Spaced Review</h2>
+{% if card %}
+    <div class="concept-card" style="text-align: center; padding: 40px; margin-top: 20px;">
+        <p style="color: var(--text-secondary); font-size: 0.9rem;">Concept: {{ card.concept.title }}</p>
+        <h3 style="font-size: 1.4rem; margin: 20px 0;">{{ card.front }}</h3>
+        
+        <details style="margin: 20px 0;">
+            <summary style="cursor: pointer; color: var(--accent); font-weight: 500;">Reveal Answer</summary>
+            <p style="margin-top: 15px; font-size: 1.1rem; color: var(--text-primary);">{{ card.back }}</p>
+        </details>
+
+        <form method="post" style="display: flex; justify-content: center; gap: 10px; margin-top: 30px;">
+            {% csrf_token %}
+            <button type="submit" name="rating" value="again" class="btn-primary" style="background: #dc2626;">Again</button>
+            <button type="submit" name="rating" value="hard" class="btn-primary" style="background: #d97706;">Hard</button>
+            <button type="submit" name="rating" value="good" class="btn-primary" style="background: #2563eb;">Good</button>
+            <button type="submit" name="rating" value="easy" class="btn-primary" style="background: #16a34a;">Easy</button>
+        </form>
+    </div>
+{% else %}
+    <div class="empty-state">
+        <p>No flashcards due for review right now!</p>
+        <a href="{% url 'course_list' %}" class="btn-primary" style="display: inline-block; width: auto; text-decoration: none;">Return to Courses</a>
+    </div>
+{% endif %}
+{% endblock %}

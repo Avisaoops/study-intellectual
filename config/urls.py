@@ -30,4 +30,6 @@ urlpatterns = [
     path('dashboard/', include('apps.courses.urls')), # Dashboard maps to course catalog for now
     path('courses/', include('apps.courses.urls')),
     path('knowledge/', include('apps.knowledge.urls')),
+    path('quizzes/', include('apps.quizzes.urls')),
+    path('flashcards/', include('apps.flashcards.urls'))
 ]
