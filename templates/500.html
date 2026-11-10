@@ -1,0 +1,9 @@
+{% extends 'base.html' %}
+{% block title %}Server Error — Study Intellectual{% endblock %}
+{% block content %}
+<div class="empty-state" style="max-width: 500px; margin: 40px auto;">
+    <h2>500 — Something Went Wrong</h2>
+    <p>An internal error occurred while processing your request.</p>
+    <a href="{% url 'dashboard' %}" class="btn-primary" style="display: inline-block; width: auto; text-decoration: none; margin-top: 15px;">Return to Safety</a>
+</div>
+{% endblock %}
