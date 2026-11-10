@@ -1,0 +1,30 @@
+{% extends 'base.html' %}
+{% block title %}User Profile — Study Intellectual{% endblock %}
+{% block content %}
+<div class="dashboard-header">
+    <h2>Student Profile</h2>
+    <a href="{% url 'settings' %}" class="btn-primary" style="width: auto; padding: 8px 16px; text-decoration: none; display: inline-block;">Settings</a>
+</div>
+
+<div class="concept-card">
+    <h3>Account Information</h3>
+    <p><strong>Username:</strong> {{ user.username }}</p>
+    <p><strong>Email:</strong> {{ user.email|default:"Not provided" }}</p>
+    <p><strong>Member Since:</strong> {{ user.date_joined|date:"M d, Y" }}</p>
+</div>
+
+<div class="metrics-grid" style="margin-top: 20px;">
+    <div class="metric-card">
+        <span class="metric-label">Active Courses</span>
+        <span class="metric-value">{{ courses_count }}</span>
+    </div>
+    <div class="metric-card">
+        <span class="metric-label">Quizzes Completed</span>
+        <span class="metric-value">{{ quizzes_taken }}</span>
+    </div>
+    <div class="metric-card">
+        <span class="metric-label">Exam Readiness</span>
+        <span class="metric-value">{{ metrics.exam_readiness }}%</span>
+    </div>
+</div>
+{% endblock %}

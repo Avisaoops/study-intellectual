@@ -1,0 +1,14 @@
+{% extends 'base.html' %}
+{% block title %}Settings — Study Intellectual{% endblock %}
+{% block content %}
+<p><a href="{% url 'profile' %}">← Back to Profile</a></p>
+
+<div class="auth-card" style="max-width: 600px;">
+    <h2>Learning Settings & Preferences</h2>
+    <form method="post" class="auth-form" style="margin-top: 20px;">
+        {% csrf_token %}
+        {{ form.as_p }}
+        <button type="submit" class="btn-primary">Save Preferences</button>
+    </form>
+</div>
+{% endblock %}
