@@ -25,11 +25,12 @@ def home_redirect(request):
 
 urlpatterns = [
     path('admin/', admin.site.urls),
+    
     path('', home_redirect, name='home'),
     path('auth/', include('apps.accounts.urls')),
-    path('dashboard/', include('apps.courses.urls')), # Dashboard maps to course catalog for now
     path('courses/', include('apps.courses.urls')),
     path('knowledge/', include('apps.knowledge.urls')),
     path('quizzes/', include('apps.quizzes.urls')),
-    path('flashcards/', include('apps.flashcards.urls'))
+    path('flashcards/', include('apps.flashcards.urls')),
+    path('dashboard/', include('apps.progress.urls')),
 ]

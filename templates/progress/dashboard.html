@@ -1,0 +1,64 @@
+{% extends 'base.html' %}
+{% block title %}Dashboard — Study Intellectual{% endblock %}
+{% block content %}
+<div class="dashboard-header">
+    <h2>Learning Control Center</h2>
+    <a href="{% url 'course_create' %}" class="btn-primary" style="width: auto; padding: 8px 16px; text-decoration: none; display: inline-block;">+ New Course</a>
+</div>
+
+<!-- Summary Metrics Cards -->
+<div class="metrics-grid">
+    <div class="metric-card">
+        <span class="metric-label">Understanding</span>
+        <span class="metric-value">{{ metrics.understanding }}%</span>
+    </div>
+    <div class="metric-card">
+        <span class="metric-label">Recall</span>
+        <span class="metric-value">{{ metrics.recall }}%</span>
+    </div>
+    <div class="metric-card">
+        <span class="metric-label">Application</span>
+        <span class="metric-value">{{ metrics.application }}%</span>
+    </div>
+    <div class="metric-card highlight">
+        <span class="metric-label">Exam Readiness</span>
+        <span class="metric-value">{{ metrics.exam_readiness }}%</span>
+    </div>
+</div>
+
+<hr style="margin: 30px 0; border: 0; border-top: 1px solid var(--border);">
+
+<!-- Today's Review & Action Center -->
+<div class="course-grid" style="margin-bottom: 30px;">
+    <div class="concept-card" style="margin-bottom: 0;">
+        <h3>Spaced Review Due</h3>
+        <p style="font-size: 1.5rem; font-weight: bold; color: var(--accent); margin: 10px 0;">{{ pending_flashcards }} Cards</p>
+        <p style="color: var(--text-secondary); font-size: 0.9rem;">Flashcards ready for active recall review.</p>
+        <a href="{% url 'flashcard_review' %}" class="btn-primary" style="display: inline-block; text-decoration: none; margin-top: 15px; text-align: center;">Start Review</a>
+    </div>
+
+    <div class="concept-card" style="margin-bottom: 0;">
+        <h3>Active Courses</h3>
+        <p style="font-size: 1.5rem; font-weight: bold; color: var(--text-primary); margin: 10px 0;">{{ active_courses_count }} Courses</p>
+        <p style="color: var(--text-secondary); font-size: 0.9rem;">Total structured learning paths in your workspace.</p>
+        <a href="{% url 'course_list' %}" class="btn-primary" style="display: inline-block; text-decoration: none; margin-top: 15px; text-align: center; background: #475569;">View All Courses</a>
+    </div>
+</div>
+
+<h3>Recent Quiz Attempts</h3>
+{% if recent_attempts %}
+    <ul class="topic-list">
+        {% for attempt in recent_attempts %}
+            <li class="topic-item" style="display: flex; justify-content: space-between; align-items: center;">
+                <div>
+                    <strong>{{ attempt.quiz.title }}</strong>
+                    <p style="margin: 4px 0 0 0; font-size: 0.85rem; color: var(--text-secondary);">Completed on {{ attempt.completed_at|date:"M d, Y H:i" }}</p>
+                </div>
+                <span class="badge" style="font-size: 0.9rem; padding: 6px 12px;">{{ attempt.score|floatformat:0 }}%</span>
+            </li>
+        {% endfor %}
+    </ul>
+{% else %}
+    <p style="color: var(--text-secondary);">No quiz attempts recorded yet. Take a quiz to generate your progress analytics!</p>
+{% endif %}
+{% endblock %}
