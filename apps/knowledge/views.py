@@ -3,6 +3,9 @@ from django.contrib.auth.decorators import login_required
 from apps.courses.models import Topic
 from .models import Concept, ConceptRelation
 from .forms import ConceptForm, ConceptRelationForm, NoteForm
+from django.http import JsonResponse
+from django.contrib.auth.decorators import login_required
+from .models import Concept, ConceptRelation
 
 @login_required
 def concept_detail_view(request, pk):
@@ -61,3 +64,37 @@ def concept_create_view(request, topic_pk):
     else:
         form = ConceptForm()
     return render(request, 'knowledge/concept_form.html', {'form': form, 'topic': topic})
+@login_required
+def knowledge_graph_page(request):
+    """Renders the Knowledge Graph interactive page."""
+    return render(request, 'knowledge/knowledge_graph.html')
+
+@login_required
+def knowledge_graph_api(request):
+    """API endpoint returning nodes and edges from actual database records."""
+    user_concepts = Concept.objects.filter(topic__course__owner=request.user)
+    
+    nodes = []
+    for concept in user_concepts:
+        nodes.append({
+            'id': concept.id,
+            'label': concept.title,
+            'title': concept.definition,  # Tooltip on hover
+            'group': concept.difficulty,
+        })
+        
+    relations = ConceptRelation.objects.filter(
+        source_concept__in=user_concepts,
+        target_concept__in=user_concepts
+    )
+    
+    edges = []
+    for rel in relations:
+        edges.append({
+            'from': rel.source_concept_id,
+            'to': rel.target_concept_id,
+            'label': rel.get_relation_type_display(),
+            'arrows': 'to',
+        })
+        
+    return JsonResponse({'nodes': nodes, 'edges': edges})
