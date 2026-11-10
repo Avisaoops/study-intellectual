@@ -338,3 +338,34 @@ body {
     border-radius: 8px;
     color: var(--text-secondary);
 }
+/* Dark Theme Variables */
+body.dark-mode {
+    --bg-primary: #0f172a;
+    --text-primary: #f8fafc;
+    --text-secondary: #94a3b8;
+    --accent: #3b82f6;
+    --border: #334155;
+    --card-bg: #1e293b;
+}
+
+body.dark-mode .auth-card,
+body.dark-mode .course-card,
+body.dark-mode .concept-card,
+body.dark-mode .metric-card,
+body.dark-mode .topic-item {
+    background-color: var(--card-bg);
+    border-color: var(--border);
+    color: var(--text-primary);
+}
+
+body.dark-mode .relation-chip {
+    background: #1e293b;
+    border-color: var(--border);
+    color: var(--text-primary);
+}
+
+body.dark-mode .form-control {
+    background-color: #0f172a;
+    color: var(--text-primary);
+    border-color: var(--border);
+}
