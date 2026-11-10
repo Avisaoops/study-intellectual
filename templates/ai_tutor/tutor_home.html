@@ -1,0 +1,41 @@
+{% extends 'base.html' %}
+{% block title %}AI Tutor — Study Intellectual{% endblock %}
+{% block content %}
+<div class="dashboard-header">
+    <h2>AI Tutor Workspace</h2>
+    <p class="tagline">Learn with AI, not instead of thinking.</p>
+</div>
+
+<div class="concept-card">
+    <h3>Start New Tutoring Session</h3>
+    <form method="post" class="auth-form" style="margin-top: 15px;">
+        {% csrf_token %}
+        <p>
+            <label for="id_mode">Tutoring Mode:</label>
+            <select name="mode" id="id_mode" class="form-control">
+                <option value="socratic">Socratic Mode (Guiding Questions)</option>
+                <option value="direct">Direct Answer</option>
+                <option value="practice">Practice Question Generator</option>
+            </select>
+        </p>
+        <button type="submit" class="btn-primary">Start Session</button>
+    </form>
+</div>
+
+<h3 style="margin-top: 30px;">Past Conversations</h3>
+{% if conversations %}
+    <ul class="topic-list">
+        {% for conv in conversations %}
+            <li class="topic-item" style="display: flex; justify-content: space-between; align-items: center;">
+                <div>
+                    <a href="{% url 'ai_chat' conv.pk %}" style="color: var(--text-primary); text-decoration: none; font-weight: 500;">{{ conv.title }}</a>
+                    <p style="margin: 4px 0 0 0; font-size: 0.85rem; color: var(--text-secondary);">Mode: {{ conv.get_mode_display }} | {{ conv.created_at|date:"M d, Y" }}</p>
+                </div>
+                <a href="{% url 'ai_chat' conv.pk %}" class="btn-primary" style="width: auto; padding: 6px 12px; font-size: 0.85rem; text-decoration: none;">Resume</a>
+            </li>
+        {% endfor %}
+    .</ul>
+{% else %}
+    <p style="color: var(--text-secondary);">No active tutoring conversations yet.</p>
+{% endif %}
+{% endblock %}

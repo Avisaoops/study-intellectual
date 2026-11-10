@@ -33,4 +33,5 @@ urlpatterns = [
     path('quizzes/', include('apps.quizzes.urls')),
     path('flashcards/', include('apps.flashcards.urls')),
     path('dashboard/', include('apps.progress.urls')),
+    path('ai-tutor/', include('apps.ai_tutor.urls')),
 ]
