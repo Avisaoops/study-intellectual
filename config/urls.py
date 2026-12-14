@@ -17,6 +17,7 @@ Including another URLconf
 from django.contrib import admin
 from django.urls import path, include
 from django.shortcuts import redirect
+from rest_framework.authtoken.views import obtain_auth_token
 
 def home_redirect(request):
     if request.user.is_authenticated:
@@ -34,4 +35,11 @@ urlpatterns = [
     path('flashcards/', include('apps.flashcards.urls')),
     path('dashboard/', include('apps.progress.urls')),
     path('ai-tutor/', include('apps.ai_tutor.urls')),
+    path('api/auth/', include('apps.accounts.api.urls')),
+    path('api/', include('apps.courses.api_urls')),
+    path('api/', include('apps.knowledge.api_urls')),
+    path('api/auth/token/', obtain_auth_token, name='api-token-auth'),
+    path("api/", include("apps.progress.api_urls")),
+    path("api/", include("apps.quizzes.api_urls")),
+    path("api/ai-tutor/", include("apps.ai_tutor.api_urls")),
 ]

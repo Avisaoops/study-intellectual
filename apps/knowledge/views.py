@@ -38,9 +38,18 @@ def concept_detail_view(request, pk):
     else:
         note_form = NoteForm()
 
-    outgoing_rels = concept.outgoing_relations.all()
-    incoming_rels = concept.incoming_relations.all()
-    notes = concept.notes.filter(user=request.user)
+        user_concepts = Concept.objects.filter(
+            topic__course__owner=request.user
+        )
+
+        outgoing_rels = concept.outgoing_relations.filter(
+            target_concept__in=user_concepts
+        )
+
+        incoming_rels = concept.incoming_relations.filter(
+            source_concept__in=user_concepts
+        )
+        notes = concept.notes.filter(user=request.user)
 
     return render(request, 'knowledge/concept_detail.html', {
         'concept': concept,
@@ -83,10 +92,12 @@ def knowledge_graph_api(request):
             'group': concept.difficulty,
         })
         
+    
     relations = ConceptRelation.objects.filter(
         source_concept__in=user_concepts,
         target_concept__in=user_concepts
     )
+
     
     edges = []
     for rel in relations:

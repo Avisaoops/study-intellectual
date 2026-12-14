@@ -2,10 +2,20 @@ from django.shortcuts import render, get_object_or_404, redirect
 from django.contrib.auth.decorators import login_required
 from django.utils import timezone
 from .models import Quiz, QuizAttempt
-
+from django.db.models import Q
 @login_required
 def quiz_detail_view(request, pk):
-    quiz = get_object_or_404(Quiz, pk=pk)
+    accessible_quizzes = Quiz.objects.filter(
+    Q(course__isnull=True) | Q(course__owner=request.user),
+    Q(topic__isnull=True) | Q(topic__course__owner=request.user),
+    Q(concept__isnull=True) | Q(concept__topic__course__owner=request.user),
+    ).filter(
+        Q(course__isnull=False)
+        | Q(topic__isnull=False)
+        | Q(concept__isnull=False)
+    )
+
+    quiz = get_object_or_404(accessible_quizzes, pk=pk)
     questions = quiz.questions.all()
     
     if request.method == 'POST':
