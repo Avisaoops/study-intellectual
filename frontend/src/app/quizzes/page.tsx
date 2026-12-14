@@ -1,0 +1,609 @@
+"use client";
+
+import React, { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
+import {
+  getAuthToken,
+  QuestionDTO,
+  QuestionOptionKey,
+  QuizAttemptDTO,
+  QuizDTO,
+  quizzesApi,
+  TopicDTO,
+  topicsApi,
+} from "@/lib/api";
+
+function getQuestionOptions(
+  question: QuestionDTO
+): { key: QuestionOptionKey; label: string }[] {
+  const candidates: { key: QuestionOptionKey; label: string }[] = [
+    { key: "A", label: question.option_a },
+    { key: "B", label: question.option_b },
+    { key: "C", label: question.option_c },
+    { key: "D", label: question.option_d },
+  ];
+  return candidates.filter((opt) => opt.label && opt.label.trim().length > 0);
+}
+
+export default function QuizzesPage() {
+  const [hasToken, setHasToken] = useState<boolean>(false);
+  const [quizzes, setQuizzes] = useState<QuizDTO[]>([]);
+  const [attempts, setAttempts] = useState<QuizAttemptDTO[]>([]);
+  const [topics, setTopics] = useState<TopicDTO[]>([]);
+  const [selectedQuizId, setSelectedQuizId] = useState<number | null>(null);
+
+  // Quiz taking state
+  const [answers, setAnswers] = useState<Record<number, QuestionOptionKey>>({});
+  const [submitted, setSubmitted] = useState<boolean>(false);
+  const [lastResult, setLastResult] = useState<{
+    correctCount: number;
+    total: number;
+    percentage: number;
+  } | null>(null);
+
+  // Quiz creation state
+  const [newQuizTitle, setNewQuizTitle] = useState<string>("");
+  const [newQuizTopicId, setNewQuizTopicId] = useState<string>("");
+  const [creatingQuiz, setCreatingQuiz] = useState<boolean>(false);
+
+  // Question creation state
+  const [qText, setQText] = useState<string>("");
+  const [qType, setQType] = useState<"single" | "true_false">("single");
+  const [optA, setOptA] = useState<string>("");
+  const [optB, setOptB] = useState<string>("");
+  const [optC, setOptC] = useState<string>("");
+  const [optD, setOptD] = useState<string>("");
+  const [correctOpt, setCorrectOpt] = useState<QuestionOptionKey>("A");
+  const [qExplanation, setQExplanation] = useState<string>("");
+  const [addingQuestion, setAddingQuestion] = useState<boolean>(false);
+
+  const [loading, setLoading] = useState<boolean>(false);
+  const [submitting, setSubmitting] = useState<boolean>(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const loadQuizData = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const [quizList, attemptList, topicList] = await Promise.all([
+        quizzesApi.list(),
+        quizzesApi.listAttempts(),
+        topicsApi.list(),
+      ]);
+      setQuizzes(quizList);
+      setAttempts(attemptList);
+      setTopics(topicList);
+      setNewQuizTopicId((prev) =>
+        prev || (topicList[0] ? String(topicList[0].id) : "")
+      );
+
+      if (quizList.length > 0) {
+        setSelectedQuizId((prev) => prev ?? quizList[0].id);
+      }
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Failed to load quiz data"
+      );
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (getAuthToken()) {
+      setHasToken(true);
+      void loadQuizData();
+    }
+  }, [loadQuizData]);
+
+  const activeQuiz = quizzes.find((q) => q.id === selectedQuizId) ?? null;
+
+  function handleSelectQuiz(quizId: number) {
+    setSelectedQuizId(quizId);
+    setAnswers({});
+    setSubmitted(false);
+    setLastResult(null);
+    setError(null);
+  }
+
+  function handleChooseOption(questionId: number, optionKey: QuestionOptionKey) {
+    if (submitted) return;
+    setAnswers((prev) => ({ ...prev, [questionId]: optionKey }));
+  }
+
+  async function handleCreateQuiz(e: React.FormEvent) {
+    e.preventDefault();
+    if (!newQuizTitle.trim()) return;
+
+    setCreatingQuiz(true);
+    setError(null);
+    try {
+      const created = await quizzesApi.createQuiz({
+        title: newQuizTitle.trim(),
+        topic: newQuizTopicId ? Number(newQuizTopicId) : null,
+      });
+      setNewQuizTitle("");
+      await loadQuizData();
+      setSelectedQuizId(created.id);
+      setAnswers({});
+      setSubmitted(false);
+      setLastResult(null);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to create quiz");
+    } finally {
+      setCreatingQuiz(false);
+    }
+  }
+
+  async function handleAddQuestion(e: React.FormEvent) {
+    e.preventDefault();
+    if (!activeQuiz || !qText.trim() || !optA.trim() || !optB.trim()) return;
+
+    setAddingQuestion(true);
+    setError(null);
+    try {
+      await quizzesApi.createQuestion({
+        quiz: activeQuiz.id,
+        text: qText.trim(),
+        question_type: qType,
+        option_a: optA.trim(),
+        option_b: optB.trim(),
+        option_c: qType === "single" ? optC.trim() : "",
+        option_d: qType === "single" ? optD.trim() : "",
+        correct_option: qType === "true_false" && !["A", "B"].includes(correctOpt)
+          ? "A"
+          : correctOpt,
+        explanation: qExplanation.trim(),
+      });
+      setQText("");
+      setOptA("");
+      setOptB("");
+      setOptC("");
+      setOptD("");
+      setCorrectOpt("A");
+      setQExplanation("");
+      await loadQuizData();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to add question");
+    } finally {
+      setAddingQuestion(false);
+    }
+  }
+
+  async function handleSubmitQuiz(e: React.FormEvent) {
+    e.preventDefault();
+    if (!activeQuiz || activeQuiz.questions.length === 0) return;
+
+    const total = activeQuiz.questions.length;
+    let correctCount = 0;
+
+    for (const question of activeQuiz.questions) {
+      const chosen = answers[question.id];
+      if (chosen && chosen === question.correct_option) {
+        correctCount += 1;
+      }
+    }
+
+    const percentage = Math.round((correctCount / total) * 1000) / 10;
+
+    setSubmitting(true);
+    setError(null);
+    try {
+      const savedAttempt = await quizzesApi.submitAttempt({
+        quiz: activeQuiz.id,
+        score: percentage,
+        completed: true,
+      });
+      setLastResult({ correctCount, total, percentage });
+      setSubmitted(true);
+      setAttempts((prev) => [savedAttempt, ...prev]);
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Failed to submit quiz attempt"
+      );
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  function handleRetake() {
+    setAnswers({});
+    setSubmitted(false);
+    setLastResult(null);
+  }
+
+  return (
+    <main className="mx-auto max-w-6xl space-y-6 p-6">
+      <header className="flex flex-wrap items-center justify-between gap-4 border-b border-stone-200 pb-4">
+        <div>
+          <h1 className="text-2xl font-bold text-stone-900">
+            Active Recall &amp; Quizzes
+          </h1>
+          <p className="text-sm text-stone-600">
+            Create quizzes, practice A/B/C/D or True/False questions, and track scores.
+          </p>
+        </div>
+      </header>
+
+      {error && (
+        <div
+          role="alert"
+          className="rounded-lg border border-red-300 bg-red-50 p-3 text-sm text-red-800"
+        >
+          {error}
+        </div>
+      )}
+
+      {!hasToken ? (
+        <div className="rounded-xl border border-stone-200 bg-white p-6 text-sm">
+          <p className="mb-3 text-stone-700">
+            Sign in on the Courses page first so your API token is active.
+          </p>
+          <Link
+            href="/courses"
+            className="inline-block rounded-lg bg-[#2F4F3E] px-4 py-2 text-white"
+          >
+            Go to Sign In
+          </Link>
+        </div>
+      ) : loading ? (
+        <p className="text-sm text-stone-600">Loading quizzes...</p>
+      ) : (
+        <div className="grid gap-6 lg:grid-cols-3">
+          <aside className="space-y-6">
+            {/* Create Quiz */}
+            <form
+              onSubmit={handleCreateQuiz}
+              className="space-y-2.5 rounded-xl border border-stone-200 bg-white p-4 text-xs"
+            >
+              <h2 className="text-sm font-semibold text-stone-900">New Quiz</h2>
+              <select
+                value={newQuizTopicId}
+                onChange={(e) => setNewQuizTopicId(e.target.value)}
+                className="w-full rounded-lg border border-stone-300 bg-white px-2.5 py-2"
+              >
+                <option value="">No linked topic</option>
+                {topics.map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.title}
+                  </option>
+                ))}
+              </select>
+              <input
+                type="text"
+                required
+                placeholder="Quiz title (e.g., Deadlocks Check)"
+                value={newQuizTitle}
+                onChange={(e) => setNewQuizTitle(e.target.value)}
+                className="w-full rounded-lg border border-stone-300 px-2.5 py-2"
+              />
+              <button
+                type="submit"
+                disabled={creatingQuiz}
+                className="w-full rounded-lg bg-[#2F4F3E] px-3 py-2 font-medium text-white hover:opacity-90 disabled:opacity-50"
+              >
+                {creatingQuiz ? "Creating..." : "Create Quiz"}
+              </button>
+            </form>
+
+            {/* Quiz Selector */}
+            <section className="space-y-3 rounded-xl border border-stone-200 bg-white p-4">
+              <h2 className="font-semibold text-stone-900">
+                Your Quizzes ({quizzes.length})
+              </h2>
+
+              {quizzes.length === 0 ? (
+                <p className="text-xs text-stone-500">
+                  No quizzes yet. Create your first quiz above.
+                </p>
+              ) : (
+                <ul className="space-y-2">
+                  {quizzes.map((quiz) => {
+                    const active = quiz.id === selectedQuizId;
+                    return (
+                      <li key={quiz.id}>
+                        <button
+                          type="button"
+                          onClick={() => handleSelectQuiz(quiz.id)}
+                          className={`w-full rounded-lg border p-3 text-left text-sm transition ${
+                            active
+                              ? "border-[#2F4F3E] bg-[#2F4F3E]/10 font-medium"
+                              : "border-stone-200 hover:bg-stone-50"
+                          }`}
+                        >
+                          <div>{quiz.title}</div>
+                          <div className="mt-0.5 text-xs text-stone-500">
+                            {quiz.topic_title ? `${quiz.topic_title} · ` : ""}
+                            {quiz.questions.length} questions
+                          </div>
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </section>
+
+            {/* Recent Attempts */}
+            <section className="space-y-3 rounded-xl border border-stone-200 bg-white p-4">
+              <h2 className="font-semibold text-stone-900">Recent Attempts</h2>
+
+              {attempts.length === 0 ? (
+                <p className="text-xs text-stone-500">
+                  No quiz attempts recorded yet.
+                </p>
+              ) : (
+                <ul className="space-y-2 text-xs">
+                  {attempts.slice(0, 6).map((attempt) => (
+                    <li
+                      key={attempt.id}
+                      className="flex items-center justify-between rounded-lg border border-stone-200 bg-[#FAF7F2] px-3 py-2"
+                    >
+                      <div>
+                        <div className="font-medium text-stone-800">
+                          {attempt.quiz_title || `Quiz #${attempt.quiz}`}
+                        </div>
+                        <div className="text-[11px] text-stone-500">
+                          {new Date(attempt.started_at).toLocaleDateString()}
+                        </div>
+                      </div>
+                      <span className="rounded-full bg-[#2F4F3E]/10 px-2.5 py-0.5 font-semibold text-[#2F4F3E]">
+                        {attempt.score}%
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+          </aside>
+
+          {/* Main Quiz Runner + Add Question */}
+          <section className="space-y-6 rounded-xl border border-stone-200 bg-white p-6 lg:col-span-2">
+            {!activeQuiz ? (
+              <p className="text-sm text-stone-500">
+                Create or select a quiz from the left to begin practicing.
+              </p>
+            ) : (
+              <>
+                <form onSubmit={handleSubmitQuiz} className="space-y-6">
+                  <div className="border-b border-stone-200 pb-4">
+                    <h2 className="text-xl font-semibold text-stone-900">
+                      {activeQuiz.title}
+                    </h2>
+                    <p className="mt-1 text-xs text-stone-500">
+                      {[activeQuiz.course_title, activeQuiz.topic_title]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    </p>
+                  </div>
+
+                  {submitted && lastResult && (
+                    <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#2F4F3E]/30 bg-[#2F4F3E]/10 p-4 text-sm">
+                      <div>
+                        <span className="font-semibold text-[#2F4F3E]">
+                          Score: {lastResult.percentage}% ({lastResult.correctCount}
+                          /{lastResult.total})
+                        </span>{" "}
+                        <span className="text-stone-700">
+                          — recorded to your attempt history.
+                        </span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={handleRetake}
+                        className="rounded-lg bg-[#2F4F3E] px-3 py-1.5 text-xs font-medium text-white"
+                      >
+                        Retake Quiz
+                      </button>
+                    </div>
+                  )}
+
+                  {activeQuiz.questions.length === 0 ? (
+                    <p className="text-sm text-stone-500">
+                      This quiz has no questions yet. Add one below.
+                    </p>
+                  ) : (
+                    <div className="space-y-5">
+                      {activeQuiz.questions.map((question, index) => {
+                        const chosenKey = answers[question.id];
+                        const options = getQuestionOptions(question);
+
+                        return (
+                          <div
+                            key={question.id}
+                            className="space-y-3 rounded-xl border border-stone-200 bg-[#FAF7F2] p-4"
+                          >
+                            <div className="font-medium text-stone-900">
+                              {index + 1}. {question.text}
+                            </div>
+
+                            {!submitted && question.hint && (
+                              <p className="text-xs italic text-stone-500">
+                                Hint: {question.hint}
+                              </p>
+                            )}
+
+                            <div className="space-y-2">
+                              {options.map((opt) => {
+                                const isChosen = chosenKey === opt.key;
+                                const isCorrectOption =
+                                  opt.key === question.correct_option;
+
+                                let borderClass =
+                                  "border-stone-300 bg-white hover:bg-stone-50";
+
+                                if (submitted) {
+                                  if (isCorrectOption) {
+                                    borderClass =
+                                      "border-emerald-600 bg-emerald-50 text-emerald-950";
+                                  } else if (isChosen && !isCorrectOption) {
+                                    borderClass =
+                                      "border-red-500 bg-red-50 text-red-950";
+                                  }
+                                } else if (isChosen) {
+                                  borderClass =
+                                    "border-[#2F4F3E] bg-[#2F4F3E]/10 font-medium";
+                                }
+
+                                return (
+                                  <label
+                                    key={opt.key}
+                                    className={`flex cursor-pointer items-center gap-3 rounded-lg border px-3.5 py-2.5 text-sm transition ${borderClass}`}
+                                  >
+                                    <input
+                                      type="radio"
+                                      name={`question-${question.id}`}
+                                      checked={isChosen}
+                                      disabled={submitted}
+                                      onChange={() =>
+                                        handleChooseOption(question.id, opt.key)
+                                      }
+                                      className="accent-[#2F4F3E]"
+                                    />
+                                    <span className="font-semibold text-stone-700">
+                                      {opt.key}.
+                                    </span>
+                                    <span>{opt.label}</span>
+                                  </label>
+                                );
+                              })}
+                            </div>
+
+                            {submitted && question.explanation && (
+                              <div className="rounded-lg border border-stone-200 bg-white p-3 text-xs text-stone-700">
+                                <strong className="text-stone-900">
+                                  Explanation:
+                                </strong>{" "}
+                                {question.explanation}
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+
+                  {!submitted && activeQuiz.questions.length > 0 && (
+                    <button
+                      type="submit"
+                      disabled={submitting}
+                      className="rounded-lg bg-[#2F4F3E] px-5 py-2.5 text-sm font-medium text-white hover:opacity-90 disabled:opacity-50"
+                    >
+                      {submitting ? "Submitting..." : "Submit Quiz"}
+                    </button>
+                  )}
+                </form>
+
+                {/* Add Question Form */}
+                <form
+                  onSubmit={handleAddQuestion}
+                  className="space-y-3 border-t border-stone-200 pt-5 text-xs"
+                >
+                  <div className="flex items-center justify-between">
+                    <h3 className="text-sm font-semibold text-stone-900">
+                      Add Question to &ldquo;{activeQuiz.title}&rdquo;
+                    </h3>
+                    <select
+                      value={qType}
+                      onChange={(e) => {
+                        const nextType = e.target.value as "single" | "true_false";
+                        setQType(nextType);
+                        if (nextType === "true_false") {
+                          setOptA("True");
+                          setOptB("False");
+                          setOptC("");
+                          setOptD("");
+                          setCorrectOpt("A");
+                        }
+                      }}
+                      className="rounded-lg border border-stone-300 bg-white px-2.5 py-1.5"
+                    >
+                      <option value="single">Single Choice (A–D)</option>
+                      <option value="true_false">True / False</option>
+                    </select>
+                  </div>
+
+                  <input
+                    type="text"
+                    required
+                    placeholder="Question text"
+                    value={qText}
+                    onChange={(e) => setQText(e.target.value)}
+                    className="w-full rounded-lg border border-stone-300 px-3 py-2"
+                  />
+
+                  <div className="grid gap-2 sm:grid-cols-2">
+                    <input
+                      type="text"
+                      required
+                      placeholder="Option A (required)"
+                      value={optA}
+                      onChange={(e) => setOptA(e.target.value)}
+                      className="rounded-lg border border-stone-300 px-3 py-2"
+                    />
+                    <input
+                      type="text"
+                      required
+                      placeholder="Option B (required)"
+                      value={optB}
+                      onChange={(e) => setOptB(e.target.value)}
+                      className="rounded-lg border border-stone-300 px-3 py-2"
+                    />
+                    {qType === "single" && (
+                      <>
+                        <input
+                          type="text"
+                          placeholder="Option C (optional)"
+                          value={optC}
+                          onChange={(e) => setOptC(e.target.value)}
+                          className="rounded-lg border border-stone-300 px-3 py-2"
+                        />
+                        <input
+                          type="text"
+                          placeholder="Option D (optional)"
+                          value={optD}
+                          onChange={(e) => setOptD(e.target.value)}
+                          className="rounded-lg border border-stone-300 px-3 py-2"
+                        />
+                      </>
+                    )}
+                  </div>
+
+                  <div className="grid gap-2 sm:grid-cols-3">
+                    <select
+                      value={correctOpt}
+                      onChange={(e) =>
+                        setCorrectOpt(e.target.value as QuestionOptionKey)
+                      }
+                      className="rounded-lg border border-stone-300 bg-white px-2.5 py-2"
+                    >
+                      <option value="A">Correct: A</option>
+                      <option value="B">Correct: B</option>
+                      {qType === "single" && <option value="C">Correct: C</option>}
+                      {qType === "single" && <option value="D">Correct: D</option>}
+                    </select>
+                    <input
+                      type="text"
+                      placeholder="Explanation shown after submit (optional)"
+                      value={qExplanation}
+                      onChange={(e) => setQExplanation(e.target.value)}
+                      className="rounded-lg border border-stone-300 px-3 py-2 sm:col-span-2"
+                    />
+                  </div>
+
+                  <button
+                    type="submit"
+                    disabled={addingQuestion}
+                    className="rounded-lg bg-[#2F4F3E] px-4 py-2 font-medium text-white hover:opacity-90 disabled:opacity-50"
+                  >
+                    {addingQuestion ? "Adding..." : "Add Question"}
+                  </button>
+                </form>
+              </>
+            )}
+          </section>
+        </div>
+      )}
+    </main>
+  );
+}
