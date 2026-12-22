@@ -472,6 +472,7 @@ export function useFocusTimer() {
 
   return context;
 }
+
 import { focusApi, getAuthToken } from "@/lib/api";
 
 async function syncCompletedSessionToBackend(
