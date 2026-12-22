@@ -66,6 +66,8 @@ INSTALLED_APPS = [
     'apps.notes.apps.NotesConfig',
     'apps.progress.apps.ProgressConfig',
     'apps.quizzes.apps.QuizzesConfig',
+    
+    
 ]
 
 
