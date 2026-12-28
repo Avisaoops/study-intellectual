@@ -1,6 +1,8 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import { useStudyData } from "@/lib/useStudyData";
+
+import React, { useCallback, useState } from "react";
 import Link from "next/link";
 import {
   conceptsApi,
@@ -48,9 +50,7 @@ export default function FlashcardsPage() {
     }
   }, []);
 
-  useEffect(() => {
-    void loadCards();
-  }, [loadCards]);
+  const hasToken = useStudyData(loadCards);
 
   const activeCard: FlashcardDTO | undefined = dueCards[currentIndex];
 
@@ -121,7 +121,19 @@ export default function FlashcardsPage() {
         </div>
       )}
 
-      {loading ? (
+      {!hasToken ? (
+        <div className="rounded-xl border border-stone-200 bg-white p-6 text-sm">
+          <p className="mb-3 text-stone-700">
+            Sign in on the Courses page first to review and create flashcards.
+          </p>
+          <Link
+            href="/courses"
+            className="inline-block rounded-lg bg-[#2F4F3E] px-4 py-2 text-white"
+          >
+            Go to Sign In
+          </Link>
+        </div>
+      ) : loading ? (
         <p className="text-sm text-stone-600">Loading flashcards...</p>
       ) : (
         <div className="grid gap-6 lg:grid-cols-3">
@@ -141,39 +153,23 @@ export default function FlashcardsPage() {
                 </p>
               </div>
             ) : (
-              <div className="space-y-5 rounded-xl border border-stone-200 bg-[#FAF7F2] p-6">
-                <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-stone-500">
-                  <span>
-                    {activeCard.concept_title
-                      ? `Concept: ${activeCard.concept_title}`
-                      : `Concept #${activeCard.concept}`}
-                  </span>
-                  <span>
-                    Reviews: {activeCard.review_count} · Interval:{" "}
-                    {activeCard.interval_days}d · EF:{" "}
-                    {activeCard.ease_factor.toFixed(2)}
-                  </span>
+              <div key={activeCard.id} className="review-room">
+                <div className="flex flex-wrap justify-between gap-2 text-sm text-stone-600">
+                  <span>{activeCard.concept_title || "Concept " + activeCard.concept}</span>
+                  <span>{activeCard.review_count} reviews · {activeCard.interval_days}d interval</span>
                 </div>
-
-                <div>
-                  <div className="text-xs font-semibold uppercase tracking-wide text-stone-500">
-                    Prompt
-                  </div>
-                  <p className="mt-1.5 text-lg font-medium text-stone-900">
-                    {activeCard.front}
-                  </p>
-                </div>
-
-                {revealed ? (
-                  <div className="border-t border-stone-200 pt-4">
-                    <div className="text-xs font-semibold uppercase tracking-wide text-[#2F4F3E]">
-                      Answer
-                    </div>
-                    <p className="mt-1.5 whitespace-pre-line text-sm text-stone-800">
-                      {activeCard.back}
-                    </p>
-
-                    <div className="mt-5 flex flex-wrap gap-2">
+                <button className="flip" type="button" aria-label={revealed ? "Show prompt" : "Show answer"}
+                  aria-pressed={revealed} onClick={() => setRevealed(!revealed)}>
+                  <span className="flip-inner">
+                    <span className="face" aria-hidden={revealed}><small>Prompt</small>{activeCard.front}</span>
+                    <span className="face reverse" aria-hidden={!revealed}><small>Answer</small>{activeCard.back}</span>
+                  </span>
+                </button>
+                <p className="text-center text-sm text-stone-600" aria-live="polite">
+                  {revealed ? "How well did you remember it?" : "Tap the card to reveal the answer"}
+                </p>
+                {revealed && (
+                  <div className="ratings">
                       <button
                         type="button"
                         disabled={reviewing}
@@ -206,16 +202,7 @@ export default function FlashcardsPage() {
                       >
                         Easy
                       </button>
-                    </div>
                   </div>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => setRevealed(true)}
-                    className="rounded-lg bg-[#2F4F3E] px-4 py-2 text-sm font-medium text-white hover:opacity-90"
-                  >
-                    Show Answer
-                  </button>
                 )}
               </div>
             )}

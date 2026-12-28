@@ -1,6 +1,8 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import { useStudyData } from "@/lib/useStudyData";
+
+import React, { useCallback, useState } from "react";
 import Link from "next/link";
 import {
   QuestionDTO,
@@ -31,6 +33,7 @@ export default function QuizzesPage() {
   const [selectedQuizId, setSelectedQuizId] = useState<number | null>(null);
 
   // Quiz taking state
+  const [step, setStep] = useState(0);
   const [answers, setAnswers] = useState<Record<number, QuestionOptionKey>>({});
   const [submitted, setSubmitted] = useState<boolean>(false);
   const [lastResult, setLastResult] = useState<{
@@ -87,16 +90,13 @@ export default function QuizzesPage() {
     }
   }, []);
 
-  useEffect(() => {
-    void loadQuizData();
-  }, [loadQuizData]);
-
-  const hasToken = true;
+  const hasToken = useStudyData(loadQuizData);
 
   const activeQuiz = quizzes.find((q) => q.id === selectedQuizId) ?? null;
 
   function handleSelectQuiz(quizId: number) {
     setSelectedQuizId(quizId);
+    setStep(0);
     setAnswers({});
     setSubmitted(false);
     setLastResult(null);
@@ -122,7 +122,8 @@ export default function QuizzesPage() {
       setNewQuizTitle("");
       await loadQuizData();
       setSelectedQuizId(created.id);
-      setAnswers({});
+      setStep(0);
+    setAnswers({});
       setSubmitted(false);
       setLastResult(null);
     } catch (err) {
@@ -171,6 +172,8 @@ export default function QuizzesPage() {
     e.preventDefault();
     if (!activeQuiz || activeQuiz.questions.length === 0) return;
 
+    if (submitted || submitting || step !== activeQuiz.questions.length - 1 ||
+        activeQuiz.questions.some(q => !answers[q.id])) return;
     const total = activeQuiz.questions.length;
     let correctCount = 0;
 
@@ -192,6 +195,7 @@ export default function QuizzesPage() {
         completed: true,
       });
       setLastResult({ correctCount, total, percentage });
+      setStep(0);
       setSubmitted(true);
       setAttempts((prev) => [savedAttempt, ...prev]);
     } catch (err) {
@@ -204,6 +208,7 @@ export default function QuizzesPage() {
   }
 
   function handleRetake() {
+    setStep(0);
     setAnswers({});
     setSubmitted(false);
     setLastResult(null);
@@ -401,17 +406,22 @@ export default function QuizzesPage() {
                     </p>
                   ) : (
                     <div className="space-y-5">
+                      <div className="quiz-progress">
+                        <span>{submitted ? "Review" : "Question"} {step + 1} of {activeQuiz.questions.length}</span>
+                        <progress aria-label="Question position" value={step + 1} max={activeQuiz.questions.length}/>
+                      </div>
                       {activeQuiz.questions.map((question, index) => {
+                        if (step !== index) return null;
                         const chosenKey = answers[question.id];
                         const options = getQuestionOptions(question);
 
                         return (
                           <div
                             key={question.id}
-                            className="space-y-3 rounded-xl border border-stone-200 bg-[#FAF7F2] p-4"
+                            className="question-sheet"
                           >
                             <div className="font-medium text-stone-900">
-                              {index + 1}. {question.text}
+                              {question.text}
                             </div>
 
                             {!submitted && question.hint && (
@@ -460,7 +470,7 @@ export default function QuizzesPage() {
                                     <span className="font-semibold text-stone-700">
                                       {opt.key}.
                                     </span>
-                                    <span>{opt.label}</span>
+                                    <span>{opt.label}{submitted && isCorrectOption && " ✓ Correct"}{submitted && isChosen && !isCorrectOption && " · Your answer"}</span>
                                   </label>
                                 );
                               })}
@@ -480,18 +490,22 @@ export default function QuizzesPage() {
                     </div>
                   )}
 
-                  {!submitted && activeQuiz.questions.length > 0 && (
-                    <button
-                      type="submit"
-                      disabled={submitting}
-                      className="rounded-lg bg-[#2F4F3E] px-5 py-2.5 text-sm font-medium text-white hover:opacity-90 disabled:opacity-50"
-                    >
-                      {submitting ? "Submitting..." : "Submit Quiz"}
-                    </button>
+                  {activeQuiz.questions.length > 0 && (
+                    <div className="quiz-actions">
+                      <button type="button" disabled={!step || submitting} onClick={() => setStep(step - 1)}>Previous</button>
+                      {step < activeQuiz.questions.length - 1 ?
+                        <button key="next" type="button" disabled={!submitted && !answers[activeQuiz.questions[step].id]}
+                          onClick={() => setStep(step + 1)}>Next question →</button> :
+                        !submitted && <button key="submit" type="submit"
+                          disabled={submitting || activeQuiz.questions.some(q => !answers[q.id])}>
+                          {submitting ? "Saving…" : "Submit quiz"}
+                        </button>}
+                    </div>
                   )}
                 </form>
 
-                {/* Add Question Form */}
+                <details open={!activeQuiz.questions.length} className="question-editor">
+                  <summary>+ Add a question</summary>
                 <form
                   onSubmit={handleAddQuestion}
                   className="space-y-3 border-t border-stone-200 pt-5 text-xs"
@@ -596,6 +610,7 @@ export default function QuizzesPage() {
                     {addingQuestion ? "Adding..." : "Add Question"}
                   </button>
                 </form>
+                </details>
               </>
             )}
           </section>

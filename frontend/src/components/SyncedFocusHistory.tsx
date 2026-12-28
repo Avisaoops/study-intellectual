@@ -1,6 +1,9 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import { useStudyData } from "@/lib/useStudyData";
+
+import React, { useCallback, useState } from "react";
+import Link from "next/link";
 import { focusApi, FocusSessionDTO } from "@/lib/api";
 
 export function SyncedFocusHistory() {
@@ -23,9 +26,7 @@ export function SyncedFocusHistory() {
     }
   }, []);
 
-  useEffect(() => {
-    void loadSessions();
-  }, [loadSessions]);
+  const hasToken = useStudyData(loadSessions);
 
   const focusOnlySessions = sessions.filter((s) => s.mode === "focus");
   const totalFocusMinutes = focusOnlySessions.reduce(
@@ -45,17 +46,29 @@ export function SyncedFocusHistory() {
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={() => void loadSessions()}
-          disabled={loading}
-          className="rounded-lg border border-stone-300 px-2.5 py-1 text-xs hover:bg-stone-100 disabled:opacity-50"
-        >
-          {loading ? "Refreshing..." : "Refresh"}
-        </button>
+        {hasToken && (
+          <button
+            type="button"
+            onClick={() => void loadSessions()}
+            disabled={loading}
+            className="rounded-lg border border-stone-300 px-2.5 py-1 text-xs hover:bg-stone-100 disabled:opacity-50"
+          >
+            {loading ? "Refreshing..." : "Refresh"}
+          </button>
+        )}
       </div>
 
-      {error ? (
+      {!hasToken ? (
+        <div className="rounded-lg bg-[#FAF7F2] p-3 text-xs text-stone-600">
+          <Link
+            href="/courses"
+            className="font-medium text-[#2F4F3E] underline"
+          >
+            Sign in with your API token
+          </Link>{" "}
+          to sync completed Pomodoro sessions across devices.
+        </div>
+      ) : error ? (
         <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-xs text-red-700">
           {error}
         </div>

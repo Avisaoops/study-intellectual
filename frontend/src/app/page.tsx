@@ -1,6 +1,8 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import { useStudyData } from "@/lib/useStudyData";
+
+import React, { useCallback, useState } from "react";
 import Link from "next/link";
 import {
   AIConversationDTO,
@@ -46,15 +48,7 @@ export default function DashboardPage() {
     }
   }, []);
 
-  const [hasToken, setHasToken] = useState(false);
-
-  useEffect(() => {
-    const token = localStorage.getItem("access_token");
-    if (token) {
-      setHasToken(true);
-      void loadDashboard();
-    }
-  }, [loadDashboard]);
+  const hasToken = useStudyData(loadDashboard);
 
   const averageQuizScore =
     attempts.length > 0

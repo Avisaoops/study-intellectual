@@ -1,6 +1,8 @@
 
 "use client";
 
+import { useStudyData } from "@/lib/useStudyData";
+
 import React, { useCallback, useState } from "react";
 import {
   clearAuthToken,
@@ -17,8 +19,8 @@ export default function CoursesPage() {
   const [username, setUsername] = useState<string>("");
   const [password, setPassword] = useState<string>("");
   const [authLoading, setAuthLoading] = useState<boolean>(false);
-  const [hasToken, setHasToken] = useState<boolean>(false);
 
+  const [finished, setFinished] = useState<number[]>([]);
   const [courses, setCourses] = useState<CourseDTO[]>([]);
   const [selectedCourseId, setSelectedCourseId] = useState<number | null>(null);
   const [selectedTopicId, setSelectedTopicId] = useState<number | null>(null);
@@ -81,6 +83,11 @@ export default function CoursesPage() {
       try {
         const data = await coursesApi.list();
         setCourses(data);
+        try {
+          const saved = localStorage.getItem("study-topics:" + data[0]?.owner_username);
+          const ids = JSON.parse(saved ?? "[]");
+          setFinished(Array.isArray(ids) ? ids : []);
+        } catch { setFinished([]); }
 
         if (data.length > 0) {
           const targetCourse =
@@ -116,6 +123,12 @@ export default function CoursesPage() {
   );
 
   // ==============================
+  // Initial Load
+  // ==============================
+
+  const hasToken = useStudyData(loadCourses);
+
+  // ==============================
   // Authentication
   // ==============================
 
@@ -129,8 +142,6 @@ export default function CoursesPage() {
       await loginWithToken(username, password);
 
       setPassword("");
-      setHasToken(true);
-      await loadCourses();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Login failed");
     } finally {
@@ -141,7 +152,6 @@ export default function CoursesPage() {
   function handleLogout() {
     clearAuthToken();
 
-    setHasToken(false);
     setCourses([]);
     setConcepts([]);
     setSelectedCourseId(null);
@@ -514,25 +524,23 @@ export default function CoursesPage() {
               <ul className="space-y-2">
                 {courses.map((course) => {
                   const active = course.id === selectedCourseId;
+                  const done = course.topics.filter(t => finished.includes(t.id)).length;
 
                   return (
                     <li
                       key={course.id}
-                      className={`flex items-center justify-between gap-2 rounded-lg border p-3 text-sm transition ${
-                        active
-                          ? "border-[#2F4F3E] bg-[#2F4F3E]/10 font-medium"
-                          : "border-stone-200 hover:bg-stone-50"
-                      }`}
+                      className="notebook" data-active={active}
                     >
                       <button
                         type="button"
                         onClick={() => handleSelectCourse(course)}
                         className="flex-1 text-left"
                       >
-                        <div>{course.title}</div>
+                        <strong>{course.title}</strong>
 
                         <div className="text-xs text-stone-500">
-                          {course.topics?.length ?? 0} topics
+                          {done} of {course.topics.length} topics complete
+                          <progress aria-label={course.title} max={course.topics.length || 1} value={done}/>
                         </div>
                       </button>
 
@@ -611,6 +619,7 @@ export default function CoursesPage() {
               </p>
             ) : (
               <ul className="space-y-2">
+                <li className="text-xs text-stone-500">Check off completed topics. Progress is saved on this device.</li>
                 {topics.map((topic) => {
                   const active = topic.id === selectedTopicId;
 
@@ -623,6 +632,13 @@ export default function CoursesPage() {
                           : "border-stone-200 hover:bg-stone-50"
                       }`}
                     >
+                      <input type="checkbox" className="size-5 shrink-0" aria-label={`Complete ${topic.title}`}
+                        checked={finished.includes(topic.id)} onChange={event => {
+                          const next = event.target.checked ? [...finished, topic.id] : finished.filter(id => id !== topic.id);
+                          setFinished(next);
+                          try { localStorage.setItem("study-topics:" + selectedCourse?.owner_username, JSON.stringify(next)); }
+                          catch { setError("Progress could not be saved in this browser."); }
+                        }}/>
                       <button
                         type="button"
                         onClick={() => handleSelectTopic(topic.id)}

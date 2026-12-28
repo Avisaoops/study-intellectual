@@ -1,6 +1,8 @@
 "use client";
 
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { useStudyData } from "@/lib/useStudyData";
+
+import React, { useCallback, useMemo, useState } from "react";
 import Link from "next/link";
 import {
   conceptsApi,
@@ -9,7 +11,10 @@ import {
   relationsApi,
 } from "@/lib/api";
 
+const colors = ["#38856f", "#c48530", "#6989cc", "#c7696f", "#9872be", "#549fa6"];
 const RELATION_TYPES = [
+  { value: "caused_by", label: "Caused by" },
+  { value: "example_of", label: "Example of" },
   { value: "related_to", label: "Related To" },
   { value: "prerequisite", label: "Prerequisite For" },
   { value: "part_of", label: "Part Of" },
@@ -58,19 +63,20 @@ export default function KnowledgeGraphPage() {
     }
   }, []);
 
-  useEffect(() => {
-    void loadGraphData();
-  }, [loadGraphData]);
+  const hasToken = useStudyData(loadGraphData);
 
+  const [zoom, setZoom] = useState(1);
+  const [filter, setFilter] = useState("");
+  const radius = concepts.length < 2 ? 0 : Math.max(130, concepts.length * 25);
+  const width = Math.max(490, radius * 2 + 180);
+  const height = Math.max(340, radius * 2 + 140);
   const nodePositions = useMemo(() => {
     const map = new Map<number, { x: number; y: number }>();
     const count = concepts.length;
     if (count === 0) return map;
 
-    const cx = 360;
-    const cy = 240;
-    const radius = count === 1 ? 0 : Math.min(180, 90 + count * 14);
-
+    const cx = width / 2;
+    const cy = height / 2;
     concepts.forEach((concept, index) => {
       const angle = (2 * Math.PI * index) / count - Math.PI / 2;
       map.set(concept.id, {
@@ -80,7 +86,7 @@ export default function KnowledgeGraphPage() {
     });
 
     return map;
-  }, [concepts]);
+  }, [concepts, width, height, radius]);
 
   const selectedConcept = useMemo(
     () => concepts.find((c) => c.id === selectedConceptId) ?? null,
@@ -166,7 +172,19 @@ export default function KnowledgeGraphPage() {
         </div>
       )}
 
-      {loading ? (
+      {!hasToken ? (
+        <div className="rounded-lg border p-6 text-sm">
+          <p className="mb-3 text-neutral-700">
+            Sign in to access your study materials.
+          </p>
+          <Link
+            href="/courses"
+            className="inline-block rounded bg-neutral-900 px-4 py-2 text-white"
+          >
+            Go to Sign In
+          </Link>
+        </div>
+      ) : loading ? (
         <p className="text-sm text-neutral-600">Loading knowledge graph...</p>
       ) : concepts.length === 0 ? (
         <div className="rounded-lg border p-6 text-sm">
@@ -183,103 +201,62 @@ export default function KnowledgeGraphPage() {
         </div>
       ) : (
         <div className="grid gap-6 lg:grid-cols-3">
-          <section className="rounded-lg border bg-neutral-50 p-4 lg:col-span-2">
-            <div className="mb-2 flex items-center justify-between text-xs text-neutral-500">
-              <span>
-                {concepts.length} concepts · {relations.length} connections
-              </span>
-              <span>Click a node to inspect</span>
+          <section className="map-panel lg:col-span-2">
+            <div className="map-tools">
+              <select aria-label="Inspect concept" value={selectedConceptId ?? ""}
+                onChange={e => setSelectedConceptId(Number(e.target.value) || null)}>
+                <option value="">All concepts ({concepts.length})</option>
+                {concepts.map(c => <option key={c.id} value={c.id}>{c.title}</option>)}
+              </select>
+              <button aria-label="Zoom out" disabled={zoom <= 0.75} onClick={() => setZoom(zoom - .25)}>−</button>
+              <button aria-label="Reset zoom" onClick={() => setZoom(1)}>{zoom * 100}%</button>
+              <button aria-label="Zoom in" disabled={zoom >= 2} onClick={() => setZoom(zoom + .25)}>+</button>
             </div>
-
-            <svg
-              viewBox="0 0 720 480"
-              className="h-[440px] w-full rounded border bg-white"
-            >
-              <defs>
-                <marker
-                  id="arrow"
-                  viewBox="0 0 10 10"
-                  refX="22"
-                  refY="5"
-                  markerWidth="6"
-                  markerHeight="6"
-                  orient="auto-start-reverse"
-                >
-                  <path d="M 0 0 L 10 5 L 0 10 z" fill="#737373" />
-                </marker>
-              </defs>
-
-              {relations.map((rel) => {
-                const start = nodePositions.get(rel.source_concept);
-                const end = nodePositions.get(rel.target_concept);
-                if (!start || !end) return null;
-
-                const isHighlighted =
-                  selectedConceptId === rel.source_concept ||
-                  selectedConceptId === rel.target_concept;
-
-                const midX = (start.x + end.x) / 2;
-                const midY = (start.y + end.y) / 2;
-
-                return (
-                  <g key={rel.id}>
-                    <line
-                      x1={start.x}
-                      y1={start.y}
-                      x2={end.x}
-                      y2={end.y}
-                      stroke={isHighlighted ? "#171717" : "#d4d4d4"}
-                      strokeWidth={isHighlighted ? 2 : 1.5}
-                      markerEnd="url(#arrow)"
-                    />
-                    <text
-                      x={midX}
-                      y={midY - 4}
-                      textAnchor="middle"
-                      fontSize="10"
-                      fill="#525252"
-                    >
-                      {rel.relation_type}
+            <div className="map-scroll">
+              <svg aria-label="Concept connections" viewBox={`0 0 ${width} ${height}`}
+                style={{width: `${zoom * 100}%`, minWidth: width * zoom * .82}}>
+                <defs>
+                  {colors.map((color,i) => <marker key={color} id={`tip-${i}`} markerWidth="9" markerHeight="9"
+                    refX="8" refY="4" orient="auto" markerUnits="userSpaceOnUse">
+                    <path d="M0 0L8 4 0 8Z" fill={color}/>
+                  </marker>)}
+                </defs>
+                {relations.map(rel => {
+                  const a = nodePositions.get(rel.source_concept);
+                  const b = nodePositions.get(rel.target_concept);
+                  if (!a || !b || (filter && filter !== rel.relation_type)) return null;
+                  const i = Math.max(0, RELATION_TYPES.findIndex(t => t.value === rel.relation_type));
+                  const angle = Math.atan2(b.y - a.y, b.x - a.x);
+                  const active = !selectedConceptId || [rel.source_concept,rel.target_concept].includes(selectedConceptId);
+                  return <line key={rel.id} x1={a.x} y1={a.y} x2={b.x - 25*Math.cos(angle)} y2={b.y - 25*Math.sin(angle)}
+                    stroke={colors[i]} opacity={active ? 1 : .22} strokeWidth={active ? 3 : 2}
+                    markerEnd={`url(#tip-${i})`}><title>{RELATION_TYPES[i].label}</title></line>;
+                })}
+                {concepts.map(c => {
+                  const pos = nodePositions.get(c.id);
+                  if (!pos) return null;
+                  const active = c.id === selectedConceptId;
+                  const select = () => setSelectedConceptId(active ? null : c.id);
+                  return <g key={c.id} role="button" tabIndex={0} aria-label={c.title} aria-pressed={active}
+                    transform={`translate(${pos.x} ${pos.y})`} onClick={select}
+                    onKeyDown={e => { if (["Enter"," "].includes(e.key)) { e.preventDefault(); select(); } }}>
+                    <title>{c.title}</title>
+                    <circle r="22" strokeWidth="2"/>
+                    <text textAnchor="middle" y="6" fontSize="17">{c.title.slice(0,1).toUpperCase()}</text>
+                    <text className="node-label" y={pos.y < height / 2 ? -32 : 43} textAnchor="middle" fontSize="14">
+                      {c.title.length > 18 ? c.title.slice(0,16) + "…" : c.title}
                     </text>
-                  </g>
-                );
-              })}
-
-              {concepts.map((concept) => {
-                const pos = nodePositions.get(concept.id);
-                if (!pos) return null;
-                const isSelected = concept.id === selectedConceptId;
-
-                return (
-                  <g
-                    key={concept.id}
-                    onClick={() => setSelectedConceptId(concept.id)}
-                    className="cursor-pointer"
-                  >
-                    <circle
-                      cx={pos.x}
-                      cy={pos.y}
-                      r={isSelected ? 22 : 18}
-                      fill={isSelected ? "#171717" : "#f5f5f4"}
-                      stroke="#171717"
-                      strokeWidth={isSelected ? 2.5 : 1.5}
-                    />
-                    <text
-                      x={pos.x}
-                      y={pos.y + 34}
-                      textAnchor="middle"
-                      fontSize="12"
-                      fontWeight={isSelected ? "600" : "400"}
-                      fill="#171717"
-                    >
-                      {concept.title.length > 20
-                        ? `${concept.title.slice(0, 19)}…`
-                        : concept.title}
-                    </text>
-                  </g>
-                );
-              })}
-            </svg>
+                  </g>;
+                })}
+              </svg>
+            </div>
+            <div className="legend" aria-label="Filter connections">
+              {RELATION_TYPES.map((type,i) => <button key={type.value} aria-pressed={filter === type.value}
+                onClick={() => setFilter(filter === type.value ? "" : type.value)}>
+                <i style={{background:colors[i]}}/>{type.label}</button>)}
+            </div>
+            {selectedConcept && <div className="map-note"><strong>{selectedConcept.title}</strong>
+              <p>{selectedConcept.definition}</p></div>}
           </section>
 
           <aside className="space-y-4">

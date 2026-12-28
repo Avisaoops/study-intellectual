@@ -2,7 +2,7 @@
 
 import { useStudyData } from "@/lib/useStudyData";
 
-import React, { useCallback, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
   AIConversationDTO,
@@ -74,6 +74,12 @@ export default function AITutorPage() {
 
   const activeConv =
     conversations.find((c) => c.id === selectedConvId) ?? null;
+
+  const thread = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const box = thread.current;
+    if (box) box.scrollTop = box.scrollHeight;
+  }, [activeConv?.id, activeConv?.messages.length]);
 
   async function handleStartConversation(e: React.FormEvent) {
     e.preventDefault();
@@ -327,10 +333,10 @@ export default function AITutorPage() {
             </section>
           </aside>
 
-          <section className="flex flex-col justify-between rounded-xl border border-stone-200 bg-white p-6 lg:col-span-2">
+          <section className="chat-panel flex flex-col rounded-xl border border-stone-200 bg-white p-6 lg:col-span-2">
             {!activeConv ? (
               <p className="text-sm text-stone-500">
-                Start or select a tutoring session on the left.
+                Choose a study mode and start a conversation, or reopen a previous session.
               </p>
             ) : (
               <div className="space-y-5">
@@ -388,34 +394,35 @@ export default function AITutorPage() {
                   </div>
                 </div>
 
-                <div className="max-h-[420px] space-y-3 overflow-y-auto pr-1">
+                <div ref={thread} role="log" aria-label="Conversation" className="thread">
                   {activeConv.messages.map((msg) => {
                     const isTutor = msg.sender === "ai";
                     return (
                       <div
                         key={msg.id}
-                        className={`rounded-xl border p-3.5 text-sm ${
-                          isTutor
-                            ? "border-stone-200 bg-[#FAF7F2] text-stone-800"
-                            : "ml-8 border-[#2F4F3E]/30 bg-[#2F4F3E]/10 text-stone-900"
-                        }`}
+                        className={isTutor ? "bubble" : "bubble mine"}
                       >
                         <div className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-stone-500">
-                          {isTutor ? "Study Tutor (Local)" : "You"}
+                          {isTutor ? "Study tutor" : "You"}
                         </div>
-                        <p className="whitespace-pre-line">{msg.content}</p>
+                        <p className="whitespace-pre-line">{msg.content.split(/(\*\*.+?\*\*)/g).map((part, i) =>
+                          i % 2 ? <strong key={i}>{part.slice(2, -2)}</strong> : part)}</p>
                       </div>
                     );
                   })}
                 </div>
 
-                <form onSubmit={handleSendPrompt} className="flex gap-2 pt-2">
+                <div className="starters">
+                  {["Explain this simply", "Give me an example", "Quiz me"].map(text =>
+                    <button key={text} onClick={() => setPrompt(text)}>{text}</button>)}
+                </div>
+                <form onSubmit={handleSendPrompt} className="composer flex gap-2">
                   <input
                     type="text"
                     required
                     value={prompt}
                     onChange={(e) => setPrompt(e.target.value)}
-                    placeholder="Ask a follow-up question or draft your reasoning..."
+                    aria-label="Message tutor" placeholder="Ask a question…"
                     className="flex-1 rounded-lg border border-stone-300 px-3.5 py-2 text-sm"
                   />
                   <button
