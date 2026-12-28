@@ -3,7 +3,6 @@
 import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import {
-  getAuthToken,
   QuestionDTO,
   QuestionOptionKey,
   QuizAttemptDTO,
@@ -26,7 +25,6 @@ function getQuestionOptions(
 }
 
 export default function QuizzesPage() {
-  const [hasToken, setHasToken] = useState<boolean>(false);
   const [quizzes, setQuizzes] = useState<QuizDTO[]>([]);
   const [attempts, setAttempts] = useState<QuizAttemptDTO[]>([]);
   const [topics, setTopics] = useState<TopicDTO[]>([]);
@@ -90,11 +88,10 @@ export default function QuizzesPage() {
   }, []);
 
   useEffect(() => {
-    if (getAuthToken()) {
-      setHasToken(true);
-      void loadQuizData();
-    }
+    void loadQuizData();
   }, [loadQuizData]);
+
+  const hasToken = true;
 
   const activeQuiz = quizzes.find((q) => q.id === selectedQuizId) ?? null;
 
@@ -237,7 +234,7 @@ export default function QuizzesPage() {
       {!hasToken ? (
         <div className="rounded-xl border border-stone-200 bg-white p-6 text-sm">
           <p className="mb-3 text-stone-700">
-            Sign in on the Courses page first so your API token is active.
+            Sign in to access your study materials.
           </p>
           <Link
             href="/courses"

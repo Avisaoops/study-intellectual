@@ -1,11 +1,9 @@
 "use client";
 
 import React, { useCallback, useEffect, useState } from "react";
-import Link from "next/link";
-import { focusApi, FocusSessionDTO, getAuthToken } from "@/lib/api";
+import { focusApi, FocusSessionDTO } from "@/lib/api";
 
 export function SyncedFocusHistory() {
-  const [hasToken, setHasToken] = useState<boolean>(false);
   const [sessions, setSessions] = useState<FocusSessionDTO[]>([]);
   const [loading, setLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
@@ -26,10 +24,7 @@ export function SyncedFocusHistory() {
   }, []);
 
   useEffect(() => {
-    if (getAuthToken()) {
-      setHasToken(true);
-      void loadSessions();
-    }
+    void loadSessions();
   }, [loadSessions]);
 
   const focusOnlySessions = sessions.filter((s) => s.mode === "focus");
@@ -46,33 +41,21 @@ export function SyncedFocusHistory() {
             Synced Study Log
           </h2>
           <p className="text-xs text-stone-500">
-            Persisted sessions from your Django backend
+            Completed sessions saved to your account
           </p>
         </div>
 
-        {hasToken && (
-          <button
-            type="button"
-            onClick={() => void loadSessions()}
-            disabled={loading}
-            className="rounded-lg border border-stone-300 px-2.5 py-1 text-xs hover:bg-stone-100 disabled:opacity-50"
-          >
-            {loading ? "Refreshing..." : "Refresh"}
-          </button>
-        )}
+        <button
+          type="button"
+          onClick={() => void loadSessions()}
+          disabled={loading}
+          className="rounded-lg border border-stone-300 px-2.5 py-1 text-xs hover:bg-stone-100 disabled:opacity-50"
+        >
+          {loading ? "Refreshing..." : "Refresh"}
+        </button>
       </div>
 
-      {!hasToken ? (
-        <div className="rounded-lg bg-[#FAF7F2] p-3 text-xs text-stone-600">
-          <Link
-            href="/courses"
-            className="font-medium text-[#2F4F3E] underline"
-          >
-            Sign in with your API token
-          </Link>{" "}
-          to sync completed Pomodoro sessions across devices.
-        </div>
-      ) : error ? (
+      {error ? (
         <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-xs text-red-700">
           {error}
         </div>

@@ -1,5 +1,7 @@
 "use client";
 
+import Image from "next/image";
+
 import React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -36,7 +38,7 @@ export function FloatingFocusTimer() {
   const { selectedImage, sanctuaryTheme } = useFocusSanctuary();
 
   // Do not show the floating widget on the dedicated /focus page itself
-  if (pathname === "/focus") {
+  if (pathname === "/focus" || status === "idle") {
     return null;
   }
 
@@ -74,7 +76,7 @@ export function FloatingFocusTimer() {
       }`}
     >
       <div className="flex items-center gap-3">
-        <img
+        <Image unoptimized width={800} height={500}
           src={selectedImage.imageUrl}
           alt={selectedImage.title}
           className="h-12 w-16 shrink-0 rounded-lg border border-stone-500/20 object-cover"

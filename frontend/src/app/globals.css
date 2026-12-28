@@ -1,26 +1,70 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+:root { --ink:#213f34; --forest:#28543f; --paper:#faf8f2; --line:#e4e3d9; }
+body { background:var(--paper); color:#272c26; font-family:system-ui,sans-serif; }
+button:enabled, select { cursor:pointer }
+button:disabled { cursor:not-allowed }
+:focus-visible { outline:3px solid #bc772c; outline-offset:3px }
+main { overflow-wrap:anywhere }
+main :is(input,textarea,select) { max-width:100%; min-width:0 }
+main :is(.grid,.flex)>* { min-width:0 }
+.study-nav { background:#fffef9; border-bottom:1px solid var(--line); color:var(--ink) }
+.study-nav>div, .brand, #study-links, .focus-link, .hero-links { display:flex; align-items:center }
+.study-nav>div { margin:auto; max-width:72rem; padding:16px 24px; gap:16px; justify-content:space-between }
+.brand,.study-hero h1,.study-title,.study-tools h3,main.mx-auto h1 { font-family:Georgia,serif; color:var(--ink); letter-spacing:-.035em; font-weight:normal }
+.brand { gap:8px; font-size:22px; white-space:nowrap }
+#study-links { gap:2px; font-size:14px; font-weight:500 }
+#study-links a { padding:9px 11px; border-radius:9px }
+#study-links :is(a:hover,[aria-current]) { background:#e7eee6; color:#204633 }
+.focus-link, .hero-links a { background:var(--forest); color:white; padding:10px 18px; border-radius:100px; gap:8px; font-size:14px; font-weight:600 }
+.study-nav button { display:none }
+.study-hero { background:linear-gradient(90deg,#f3ebd7 34%,transparent 68%),url('/study-lake.svg') right center/auto 100% no-repeat,#f3ebd7; padding:56px 5%; border-radius:26px; color:var(--ink); box-shadow:inset 0 0 0 1px #253c260a }
+.study-hero>p { font-size:11px; text-transform:uppercase; letter-spacing:.2em; font-weight:650 }
+.study-hero h1 { font-size:clamp(38px,5vw,64px); line-height:1.1; margin:14px 0 }
+.hero-links { gap:10px; margin-top:28px; flex-wrap:wrap }
+.hero-links a:last-child { background:#fffcf0ce; color:var(--ink); border:1px solid #33492740 }
+.hero-links span { margin-left:8px }
+.hero-links a:hover,.focus-link:hover { filter:brightness(.91) }
+.study-title { font-size:30px }
+.study-tools { display:grid; grid-template-columns:repeat(4,1fr); gap:16px }
+.study-tools a, main.mx-auto .rounded-xl.bg-white { background:#fffefa; border:1px solid var(--line); border-radius:18px; box-shadow:0 3px 8px #43391104 }
+.study-tools a { position:relative; padding:22px; transition:border-color .2s,box-shadow .2s }
+.study-tools a:hover { border-color:#83a694; box-shadow:0 6px 20px #234d3610 }
+.study-tools a:after { content:'→'; transform:rotate(-45deg); position:absolute; right:20px; top:20px; color:#758277 }
+.study-tools svg { width:42px; height:42px; padding:10px; border-radius:13px; background:#e2ede3; color:#356249 }
+.study-tools a:nth-child(2) svg { background:#fbebce; color:#946123 }
+.study-tools a:nth-child(3) svg { background:#e2ecf1; color:#3e6078 }
+.study-tools a:nth-child(4) svg { background:#eee6f4; color:#73538a }
+.study-tools h3 { font-size:24px; margin-top:16px }
+.study-tools p { font-size:14px; color:#64685e }
+main.mx-auto>header { padding:16px 0 24px; border-color:var(--line) }
+main.mx-auto>header h1 { font-size:clamp(32px,4vw,44px); line-height:1.15; margin-bottom:8px }
+main.mx-auto :is(input,select,textarea):focus { border-color:var(--forest) }
+@media(max-width:1020px) {
+  .study-nav>div { flex-wrap:wrap; gap:10px }
+  .focus-link { margin-left:auto }
+  .study-nav button { display:block; font-size:22px; width:36px }
+  #study-links { display:none; order:4; flex-basis:100%; grid-template-columns:1fr 1fr }
+  #study-links[data-open=true] { display:grid }
+  .study-tools { grid-template-columns:repeat(2,1fr) }
+  .study-hero { background-image:linear-gradient(90deg,#f3ebd7 20%,transparent 85%),url('/study-lake.svg') }
 }
-
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+@media(max-width:700px) {
+  .study-nav>div, main.mx-auto { padding:16px }
+  .brand { font-size:18px; gap:4px }
+  .brand svg { width:28px }
+  .focus-link { padding:8px 11px; font-size:13px }
+  .study-hero { padding:26px 20px 150px; background:linear-gradient(#f3ebd7 calc(100% - 170px),transparent calc(100% - 95px)),url('/study-lake.svg') right bottom/auto 178px no-repeat,#f3ebd7 }
+  .study-hero h1 { margin:8px 0 }
+  .hero-links { margin-top:16px }
+  .hero-links a { padding:10px 14px }
+  .study-tools { gap:10px }
+  .study-tools a { padding:15px }
+  .study-tools h3 { font-size:21px }
+  .study-tools p { font-size:13px }
+  main.mx-auto input,main.mx-auto select,main.mx-auto textarea { font-size:16px }
 }
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
-}
-
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+@media(max-width:360px) {
+  .focus-link svg { display:none }
+  .study-nav>div { padding-inline:8px; gap:4px }
 }

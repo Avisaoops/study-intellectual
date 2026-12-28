@@ -179,6 +179,7 @@ export function FocusTimerProvider({
       if (expiredMode === "focus") {
         const today = getTodayKey();
         const addedMinutes = currentDurations.focus;
+        void syncCompletedSessionToBackend("focus", addedMinutes);
 
         setStatsByDate((prev) => {
           const existing = prev[today] || {
@@ -212,62 +213,65 @@ export function FocusTimerProvider({
 
   // 3. Hydrate from localStorage on client mount
   useEffect(() => {
-    try {
-      const raw = window.localStorage.getItem(STORAGE_KEY);
+    const restore = window.requestAnimationFrame(() => {
+      try {
+        const raw = window.localStorage.getItem(STORAGE_KEY);
 
-      if (raw) {
-        const saved: PersistedTimerState = JSON.parse(raw);
+        if (raw) {
+          const saved: PersistedTimerState = JSON.parse(raw);
 
-        const loadedDurations =
-          saved.durations || DEFAULT_DURATIONS;
+          const loadedDurations =
+            saved.durations || DEFAULT_DURATIONS;
 
-        const loadedMode = saved.mode || "focus";
+          const loadedMode = saved.mode || "focus";
 
-        setDurations(loadedDurations);
-        setMode(loadedMode);
+          setDurations(loadedDurations);
+          setMode(loadedMode);
 
-        setIsFloatingHidden(
-          Boolean(saved.isFloatingHidden)
-        );
-
-        setStatsByDate(saved.statsByDate || {});
-
-        if (
-          saved.status === "running" &&
-          saved.targetEndTimestamp
-        ) {
-          const diff =
-            saved.targetEndTimestamp - Date.now();
-
-          if (diff <= 0) {
-            handleSessionExpired(
-              loadedMode,
-              loadedDurations,
-              saved.targetEndTimestamp
-            );
-          } else {
-            setStatus("running");
-            setTargetEndTimestamp(
-              saved.targetEndTimestamp
-            );
-            setRemainingMs(diff);
-          }
-        } else {
-          setStatus(saved.status || "idle");
-          setTargetEndTimestamp(null);
-
-          setRemainingMs(
-            typeof saved.remainingMsWhenPaused === "number"
-              ? saved.remainingMsWhenPaused
-              : loadedDurations[loadedMode] * 60 * 1000
+          setIsFloatingHidden(
+            Boolean(saved.isFloatingHidden)
           );
+
+          setStatsByDate(saved.statsByDate || {});
+
+          if (
+            saved.status === "running" &&
+            saved.targetEndTimestamp
+          ) {
+            const diff =
+              saved.targetEndTimestamp - Date.now();
+
+            if (diff <= 0) {
+              handleSessionExpired(
+                loadedMode,
+                loadedDurations,
+                saved.targetEndTimestamp
+              );
+            } else {
+              setStatus("running");
+              setTargetEndTimestamp(
+                saved.targetEndTimestamp
+              );
+              setRemainingMs(diff);
+            }
+          } else {
+            setStatus(saved.status || "idle");
+            setTargetEndTimestamp(null);
+
+            setRemainingMs(
+              typeof saved.remainingMsWhenPaused === "number"
+                ? saved.remainingMsWhenPaused
+                : loadedDurations[loadedMode] * 60 * 1000
+            );
+          }
         }
+      } catch {
+        // Fallback to default state if storage is malformed
+      } finally {
+        setIsHydrated(true);
       }
-    } catch {
-      // Fallback to default state if storage is malformed
-    } finally {
-      setIsHydrated(true);
-    }
+    });
+    return () => window.cancelAnimationFrame(restore);
   }, [handleSessionExpired]);
 
   // 4. Persist state to localStorage

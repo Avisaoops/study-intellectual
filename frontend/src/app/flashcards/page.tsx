@@ -7,13 +7,10 @@ import {
   ConceptDTO,
   FlashcardDTO,
   flashcardsApi,
-  getAuthToken,
 } from "@/lib/api";
 
 export default function FlashcardsPage() {
-  const [hasToken, setHasToken] = useState<boolean>(false);
   const [dueCards, setDueCards] = useState<FlashcardDTO[]>([]);
-  const [allCards, setAllCards] = useState<FlashcardDTO[]>([]);
   const [concepts, setConcepts] = useState<ConceptDTO[]>([]);
   const [currentIndex, setCurrentIndex] = useState<number>(0);
   const [revealed, setRevealed] = useState<boolean>(false);
@@ -31,13 +28,11 @@ export default function FlashcardsPage() {
     setLoading(true);
     setError(null);
     try {
-      const [due, all, conceptList] = await Promise.all([
+      const [due, conceptList] = await Promise.all([
         flashcardsApi.list(true),
-        flashcardsApi.list(false),
         conceptsApi.list(),
       ]);
       setDueCards(due);
-      setAllCards(all);
       setConcepts(conceptList);
       setConceptId((prev) =>
         prev || (conceptList[0] ? String(conceptList[0].id) : "")
@@ -54,10 +49,7 @@ export default function FlashcardsPage() {
   }, []);
 
   useEffect(() => {
-    if (getAuthToken()) {
-      setHasToken(true);
-      void loadCards();
-    }
+    void loadCards();
   }, [loadCards]);
 
   const activeCard: FlashcardDTO | undefined = dueCards[currentIndex];
@@ -98,8 +90,6 @@ export default function FlashcardsPage() {
       setDueCards(remaining);
       setCurrentIndex(0);
       setRevealed(false);
-      const refreshedAll = await flashcardsApi.list(false);
-      setAllCards(refreshedAll);
     } catch (err) {
       setError(
         err instanceof Error ? err.message : "Failed to submit review rating"
@@ -114,10 +104,10 @@ export default function FlashcardsPage() {
       <header className="flex flex-wrap items-center justify-between gap-4 border-b border-stone-200 pb-4">
         <div>
           <h1 className="text-2xl font-bold text-stone-900">
-            SM-2 Spaced Repetition Flashcards
+            Flashcards
           </h1>
           <p className="text-sm text-stone-600">
-            {dueCards.length} due now · {allCards.length} total cards
+            {dueCards.length} due now
           </p>
         </div>
       </header>
@@ -131,19 +121,7 @@ export default function FlashcardsPage() {
         </div>
       )}
 
-      {!hasToken ? (
-        <div className="rounded-xl border border-stone-200 bg-white p-6 text-sm">
-          <p className="mb-3 text-stone-700">
-            Sign in on the Courses page first to review and create flashcards.
-          </p>
-          <Link
-            href="/courses"
-            className="inline-block rounded-lg bg-[#2F4F3E] px-4 py-2 text-white"
-          >
-            Go to Sign In
-          </Link>
-        </div>
-      ) : loading ? (
+      {loading ? (
         <p className="text-sm text-stone-600">Loading flashcards...</p>
       ) : (
         <div className="grid gap-6 lg:grid-cols-3">

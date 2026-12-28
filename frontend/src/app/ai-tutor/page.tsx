@@ -1,6 +1,8 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import { useStudyData } from "@/lib/useStudyData";
+
+import React, { useCallback, useState } from "react";
 import Link from "next/link";
 import {
   AIConversationDTO,
@@ -8,7 +10,6 @@ import {
   aiTutorApi,
   conceptsApi,
   ConceptDTO,
-  getAuthToken,
   QuizDTO,
   quizzesApi,
 } from "@/lib/api";
@@ -20,7 +21,6 @@ const MODE_LABELS: Record<AITutorMode, string> = {
 };
 
 export default function AITutorPage() {
-  const [hasToken, setHasToken] = useState<boolean>(false);
   const [conversations, setConversations] = useState<AIConversationDTO[]>([]);
   const [concepts, setConcepts] = useState<ConceptDTO[]>([]);
   const [quizzes, setQuizzes] = useState<QuizDTO[]>([]);
@@ -70,12 +70,7 @@ export default function AITutorPage() {
     }
   }, []);
 
-  useEffect(() => {
-    if (getAuthToken()) {
-      setHasToken(true);
-      void loadTutorData();
-    }
-  }, [loadTutorData]);
+  const hasToken = useStudyData(loadTutorData);
 
   const activeConv =
     conversations.find((c) => c.id === selectedConvId) ?? null;

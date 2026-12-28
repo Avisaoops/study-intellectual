@@ -1,3 +1,4 @@
+import { FloatingFocusTimer } from "@/components/FloatingFocusTimer";
 
 import type { Metadata } from "next";
 import "./globals.css";
@@ -23,6 +24,7 @@ export default function RootLayout({
           <FocusSanctuaryProvider>
             <Navbar />
             {children}
+            <FloatingFocusTimer />
           </FocusSanctuaryProvider>
         </FocusTimerProvider>
       </body>

@@ -9,13 +9,11 @@ import {
   coursesApi,
   FlashcardDTO,
   flashcardsApi,
-  getAuthToken,
   QuizAttemptDTO,
   quizzesApi,
 } from "@/lib/api";
 
 export default function DashboardPage() {
-  const [hasToken, setHasToken] = useState<boolean>(false);
   const [courses, setCourses] = useState<CourseDTO[]>([]);
   const [dueCards, setDueCards] = useState<FlashcardDTO[]>([]);
   const [attempts, setAttempts] = useState<QuizAttemptDTO[]>([]);
@@ -48,8 +46,11 @@ export default function DashboardPage() {
     }
   }, []);
 
+  const [hasToken, setHasToken] = useState(false);
+
   useEffect(() => {
-    if (getAuthToken()) {
+    const token = localStorage.getItem("access_token");
+    if (token) {
       setHasToken(true);
       void loadDashboard();
     }
@@ -64,116 +65,52 @@ export default function DashboardPage() {
         ) / 10
       : null;
 
+  const tools = [
+    ["/courses", "Courses", "Organize topics and concepts", courses.length + (courses.length === 1 ? " course" : " courses"), "M3 4q5-1 9 2 4-3 9-2v15q-5-1-9 2-4-3-9-2ZM12 6v15"],
+    ["/flashcards", "Flashcards", "Review what you’ve learned", dueCards.length + " due now", "M3 8h16v13H3zM6 4h16v13M7 13h8M7 16h5"],
+    ["/quizzes", "Quizzes", "Test your understanding", averageQuizScore === null ? "No attempts yet" : averageQuizScore + "% average", "M5 3h14v18H5zM8 11l3 3 5-6M9 17h6"],
+    ["/ai-tutor", "Study tutor", "Talk through a concept", sessions.length + (sessions.length === 1 ? " session" : " sessions"), "M3 4h18v13H9l-6 4ZM7 9h10M7 12h6"],
+  ];
+
   return (
-    <main className="mx-auto max-w-6xl space-y-6 p-6">
-      <header className="flex flex-wrap items-center justify-between gap-4 border-b border-stone-200 pb-4">
-        <div>
-          <h1 className="text-2xl font-bold text-stone-900">
-            Study Intellectual — Overview
-          </h1>
-          <p className="text-sm text-stone-600">
-            Track courses, due SM-2 flashcards, quiz retention, and study
-            sessions.
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <Link
-            href="/flashcards"
-            className="rounded-lg bg-[#2F4F3E] px-3.5 py-2 text-xs font-medium text-white hover:opacity-90"
-          >
-            Review Due Cards ({dueCards.length})
-          </Link>
-          <Link
-            href="/ai-tutor"
-            className="rounded-lg border border-stone-300 bg-white px-3.5 py-2 text-xs font-medium text-stone-800 hover:bg-stone-50"
-          >
-            Open Study Tutor
+    <main className="mx-auto max-w-6xl space-y-7 p-6">
+      <section className="study-hero">
+        <p>Study Intellectual</p>
+        <h1>{hasToken ? "Welcome back" : "Your study space"}</h1>
+        <div>{hasToken && dueCards.length > 0
+          ? `You have ${dueCards.length} ${dueCards.length === 1 ? "card" : "cards"} ready for review.`
+          : "Pick a topic, set a timer, and settle in."}</div>
+        <div className="hero-links">
+          <Link href="/focus">Open Focus <span aria-hidden="true">→</span></Link>
+          <Link href={!hasToken ? "/courses" : dueCards.length ? "/flashcards" : "/courses"}>
+            {!hasToken ? "Sign in" : dueCards.length ? "Review cards" : "My courses"}
           </Link>
         </div>
-      </header>
-
-      {error && (
-        <div
-          role="alert"
-          className="rounded-lg border border-red-300 bg-red-50 p-3 text-sm text-red-800"
-        >
-          {error}
+      </section>
+      {error && <p role="alert" className="text-red-800">{error}</p>}
+      <section>
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+          <h2 className="study-title">Study tools</h2>
+          <Link href="/knowledge-graph" className="text-sm font-medium text-[#285643] hover:underline">Knowledge graph →</Link>
         </div>
-      )}
-
-      {!hasToken ? (
-        <div className="rounded-xl border border-stone-200 bg-white p-6 text-sm">
-          <p className="mb-3 text-stone-700">
-            Sign in on the Courses page to load your study workspace.
-          </p>
-          <Link
-            href="/courses"
-            className="inline-block rounded-lg bg-[#2F4F3E] px-4 py-2 text-white"
-          >
-            Go to Sign In
-          </Link>
+        <div className="study-tools">
+          {tools.map(([href, name, description, stat, icon]) => (
+            <Link key={href} href={href}>
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" aria-hidden="true"><path d={icon}/></svg>
+              <h3>{name}</h3>
+              <p>{hasToken && !error && !loading ? stat : description}</p>
+            </Link>
+          ))}
         </div>
-      ) : loading ? (
-        <p className="text-sm text-stone-600">Loading study overview...</p>
-      ) : (
+      </section>
+      {hasToken && !error && (loading ? <p role="status">Loading your workspace…</p> : (
         <>
-          {/* KPI Summary Strip */}
-          <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <Link
-              href="/courses"
-              className="rounded-xl border border-stone-200 bg-white p-4 transition hover:border-[#2F4F3E]"
-            >
-              <div className="text-xs font-medium uppercase tracking-wide text-stone-500">
-                Active Courses
-              </div>
-              <div className="mt-1 text-2xl font-bold text-stone-900">
-                {courses.length}
-              </div>
-            </Link>
-
-            <Link
-              href="/flashcards"
-              className="rounded-xl border border-stone-200 bg-white p-4 transition hover:border-[#2F4F3E]"
-            >
-              <div className="text-xs font-medium uppercase tracking-wide text-stone-500">
-                Due Flashcards
-              </div>
-              <div className="mt-1 text-2xl font-bold text-[#2F4F3E]">
-                {dueCards.length}
-              </div>
-            </Link>
-
-            <Link
-              href="/quizzes"
-              className="rounded-xl border border-stone-200 bg-white p-4 transition hover:border-[#2F4F3E]"
-            >
-              <div className="text-xs font-medium uppercase tracking-wide text-stone-500">
-                Avg Quiz Score
-              </div>
-              <div className="mt-1 text-2xl font-bold text-stone-900">
-                {averageQuizScore !== null ? `${averageQuizScore}%` : "—"}
-              </div>
-            </Link>
-
-            <Link
-              href="/ai-tutor"
-              className="rounded-xl border border-stone-200 bg-white p-4 transition hover:border-[#2F4F3E]"
-            >
-              <div className="text-xs font-medium uppercase tracking-wide text-stone-500">
-                Tutor Sessions
-              </div>
-              <div className="mt-1 text-2xl font-bold text-stone-900">
-                {sessions.length}
-              </div>
-            </Link>
-          </section>
-
           {/* Activity Panels */}
           <section className="grid gap-6 lg:grid-cols-2">
             <div className="space-y-3 rounded-xl border border-stone-200 bg-white p-5">
               <div className="flex items-center justify-between">
                 <h2 className="font-semibold text-stone-900">
-                  Recent Quiz Attempts
+                  Recent quiz attempts
                 </h2>
                 <Link
                   href="/quizzes"
@@ -208,7 +145,7 @@ export default function DashboardPage() {
             <div className="space-y-3 rounded-xl border border-stone-200 bg-white p-5">
               <div className="flex items-center justify-between">
                 <h2 className="font-semibold text-stone-900">
-                  Recent Study Tutor Sessions
+                  Recent tutor sessions
                 </h2>
                 <Link
                   href="/ai-tutor"
@@ -246,7 +183,7 @@ export default function DashboardPage() {
             </div>
           </section>
         </>
-      )}
+      ))}
     </main>
   );
 }

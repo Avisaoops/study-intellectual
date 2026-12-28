@@ -135,12 +135,14 @@ export function setAuthToken(token: string): void {
   if (typeof window === "undefined") return;
 
   window.localStorage.setItem(TOKEN_STORAGE_KEY, token);
+  window.dispatchEvent(new Event("study-auth"));
 }
 
 export function clearAuthToken(): void {
   if (typeof window === "undefined") return;
 
   window.localStorage.removeItem(TOKEN_STORAGE_KEY);
+  window.dispatchEvent(new Event("study-auth"));
 }
 
 export async function loginWithToken(
@@ -193,7 +195,14 @@ export async function apiFetch<T>(
   });
 
   if (!response.ok) {
+    if (response.status === 401 && token && token === getAuthToken()) {
+      clearAuthToken();
+      throw new Error("Your session expired. Please sign in again.");
+    }
     const errorText = await response.text();
+    if (response.headers.get("content-type")?.includes("text/html")) {
+      throw new Error("The study service is unavailable. Please try again later.");
+    }
 
     throw new Error(
       `API request failed (${response.status} ${response.statusText}): ${errorText}`

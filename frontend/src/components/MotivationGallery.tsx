@@ -1,5 +1,7 @@
 "use client";
 
+import Image from "next/image";
+
 import React, { useRef, useState } from "react";
 import {
   MOTIVATION_CATEGORIES,
@@ -225,7 +227,7 @@ export function MotivationGallery() {
                 onClick={() => selectImage(item.id)}
                 className="relative cursor-pointer overflow-hidden"
               >
-                <img
+                <Image unoptimized width={800} height={500}
                   src={item.imageUrl}
                   alt={item.title}
                   className="aspect-[16/10] w-full object-cover transition duration-300 group-hover:scale-[1.02]"

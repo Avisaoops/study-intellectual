@@ -1,6 +1,8 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import Image from "next/image";
+
+import React, { useState } from "react";
 import { useFocusTimer, TimerMode } from "@/context/FocusTimerContext";
 import { useFocusSanctuary } from "@/context/FocusSanctuaryContext";
 
@@ -51,11 +53,12 @@ export function PomodoroStage() {
   const [draftShort, setDraftShort] = useState(String(durations.shortBreak));
   const [draftLong, setDraftLong] = useState(String(durations.longBreak));
 
-  useEffect(() => {
+  function toggleSettings() {
     setDraftFocus(String(durations.focus));
     setDraftShort(String(durations.shortBreak));
     setDraftLong(String(durations.longBreak));
-  }, [durations]);
+    setShowSettings(!showSettings);
+  }
 
   const isDark = sanctuaryTheme === "dark";
   const totalMs = durations[mode] * 60 * 1000;
@@ -122,7 +125,7 @@ export function PomodoroStage() {
 
         <button
           type="button"
-          onClick={() => setShowSettings((prev) => !prev)}
+          onClick={toggleSettings}
           className={`rounded-xl border px-3 py-2 text-xs font-semibold transition ${
             isDark
               ? "border-stone-700 bg-stone-800 text-stone-200 hover:bg-stone-700"
@@ -279,7 +282,7 @@ export function PomodoroStage() {
                   : "border-[#e6decb] bg-[#f9f5ec]"
               }`}
             >
-              <img
+              <Image unoptimized width={800} height={500}
                 src={selectedImage.imageUrl}
                 alt={selectedImage.title}
                 className="aspect-[16/10] w-full object-cover"

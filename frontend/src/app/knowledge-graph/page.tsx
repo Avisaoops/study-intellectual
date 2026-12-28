@@ -6,7 +6,6 @@ import {
   conceptsApi,
   ConceptDTO,
   ConceptRelationDTO,
-  getAuthToken,
   relationsApi,
 } from "@/lib/api";
 
@@ -18,7 +17,6 @@ const RELATION_TYPES = [
 ];
 
 export default function KnowledgeGraphPage() {
-  const [hasToken, setHasToken] = useState<boolean>(false);
   const [concepts, setConcepts] = useState<ConceptDTO[]>([]);
   const [relations, setRelations] = useState<ConceptRelationDTO[]>([]);
   const [selectedConceptId, setSelectedConceptId] = useState<number | null>(
@@ -61,11 +59,7 @@ export default function KnowledgeGraphPage() {
   }, []);
 
   useEffect(() => {
-    const token = getAuthToken();
-    if (token) {
-      setHasToken(true);
-      void loadGraphData();
-    }
+    void loadGraphData();
   }, [loadGraphData]);
 
   const nodePositions = useMemo(() => {
@@ -172,19 +166,7 @@ export default function KnowledgeGraphPage() {
         </div>
       )}
 
-      {!hasToken ? (
-        <div className="rounded-lg border p-6 text-sm">
-          <p className="mb-3 text-neutral-700">
-            Sign in on the Courses page first so your API token is active.
-          </p>
-          <Link
-            href="/courses"
-            className="inline-block rounded bg-neutral-900 px-4 py-2 text-white"
-          >
-            Go to Sign In
-          </Link>
-        </div>
-      ) : loading ? (
+      {loading ? (
         <p className="text-sm text-neutral-600">Loading knowledge graph...</p>
       ) : concepts.length === 0 ? (
         <div className="rounded-lg border p-6 text-sm">

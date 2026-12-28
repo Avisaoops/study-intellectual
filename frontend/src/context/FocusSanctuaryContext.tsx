@@ -96,37 +96,40 @@ export function FocusSanctuaryProvider({
 
   // Hydrate from localStorage
   useEffect(() => {
-    try {
-      const raw = window.localStorage.getItem(SANCTUARY_STORAGE_KEY);
-      if (raw) {
-        const parsed: PersistedSanctuaryState = JSON.parse(raw);
-        if (Array.isArray(parsed.customItems)) {
-          setCustomItems(parsed.customItems);
+    const restore = window.requestAnimationFrame(() => {
+      try {
+        const raw = window.localStorage.getItem(SANCTUARY_STORAGE_KEY);
+        if (raw) {
+          const parsed: PersistedSanctuaryState = JSON.parse(raw);
+          if (Array.isArray(parsed.customItems)) {
+            setCustomItems(parsed.customItems);
+          }
+          if (parsed.selectedImageId) {
+            setSelectedImageId(parsed.selectedImageId);
+          }
+          if (parsed.imageDisplayMode) {
+            setImageDisplayMode(parsed.imageDisplayMode);
+          }
+          if (parsed.sanctuaryTheme) {
+            setSanctuaryTheme(parsed.sanctuaryTheme);
+          }
+          if (typeof parsed.quoteIndex === "number") {
+            setQuoteIndex(parsed.quoteIndex % STUDY_QUOTES.length);
+          }
+          if (parsed.ambientSound) {
+            setAmbientSound(parsed.ambientSound);
+          }
+          if (Array.isArray(parsed.todos)) {
+            setTodos(parsed.todos);
+          }
         }
-        if (parsed.selectedImageId) {
-          setSelectedImageId(parsed.selectedImageId);
-        }
-        if (parsed.imageDisplayMode) {
-          setImageDisplayMode(parsed.imageDisplayMode);
-        }
-        if (parsed.sanctuaryTheme) {
-          setSanctuaryTheme(parsed.sanctuaryTheme);
-        }
-        if (typeof parsed.quoteIndex === "number") {
-          setQuoteIndex(parsed.quoteIndex % STUDY_QUOTES.length);
-        }
-        if (parsed.ambientSound) {
-          setAmbientSound(parsed.ambientSound);
-        }
-        if (Array.isArray(parsed.todos)) {
-          setTodos(parsed.todos);
-        }
+      } catch {
+        // Ignore malformed storage
+      } finally {
+        setIsHydrated(true);
       }
-    } catch {
-      // Ignore malformed storage
-    } finally {
-      setIsHydrated(true);
-    }
+    });
+    return () => window.cancelAnimationFrame(restore);
   }, []);
 
   // Persist to localStorage
@@ -147,9 +150,10 @@ export function FocusSanctuaryProvider({
         JSON.stringify(snapshot)
       );
     } catch {
-      setUploadError(
+      const id = window.setTimeout(() => setUploadError(
         "Storage limit reached. Try removing a custom image to free space."
-      );
+      ), 0);
+      return () => window.clearTimeout(id);
     }
   }, [
     isHydrated,

@@ -1,24 +1,23 @@
 
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useState } from "react";
 import {
   clearAuthToken,
   conceptsApi,
   ConceptDTO,
   coursesApi,
   CourseDTO,
-  getAuthToken,
   loginWithToken,
   TopicDTO,
   topicsApi,
 } from "@/lib/api";
 
 export default function CoursesPage() {
-  const [hasToken, setHasToken] = useState<boolean>(false);
   const [username, setUsername] = useState<string>("");
   const [password, setPassword] = useState<string>("");
   const [authLoading, setAuthLoading] = useState<boolean>(false);
+  const [hasToken, setHasToken] = useState<boolean>(false);
 
   const [courses, setCourses] = useState<CourseDTO[]>([]);
   const [selectedCourseId, setSelectedCourseId] = useState<number | null>(null);
@@ -117,19 +116,6 @@ export default function CoursesPage() {
   );
 
   // ==============================
-  // Initial Load
-  // ==============================
-
-  useEffect(() => {
-    const existingToken = getAuthToken();
-
-    if (existingToken) {
-      setHasToken(true);
-      void loadCourses();
-    }
-  }, [loadCourses]);
-
-  // ==============================
   // Authentication
   // ==============================
 
@@ -142,9 +128,8 @@ export default function CoursesPage() {
     try {
       await loginWithToken(username, password);
 
-      setHasToken(true);
       setPassword("");
-
+      setHasToken(true);
       await loadCourses();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Login failed");
@@ -419,7 +404,7 @@ export default function CoursesPage() {
           className="max-w-md space-y-4 rounded-xl border border-stone-200 bg-white p-6 shadow-sm"
         >
           <h2 className="text-lg font-semibold">
-            API Token Sign In
+            Sign in to your workspace
           </h2>
 
           <div className="space-y-1">
@@ -463,7 +448,7 @@ export default function CoursesPage() {
             disabled={authLoading}
             className="rounded-lg bg-[#2F4F3E] px-4 py-2 text-sm font-medium text-white disabled:opacity-50"
           >
-            {authLoading ? "Signing in..." : "Connect to API"}
+            {authLoading ? "Signing in..." : "Sign in"}
           </button>
         </form>
       ) : loading ? (
