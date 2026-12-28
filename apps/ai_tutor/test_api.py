@@ -62,6 +62,8 @@ class Phase7AITutorAPITests(APITestCase):
             format="json",
         )
         self.assertEqual(card_res.status_code, status.HTTP_201_CREATED)
+        self.assertEqual(card_res.data["front"], msg_res.data["user_message"]["content"])
+        self.assertEqual(card_res.data["back"], self.concept.definition)
         self.assertEqual(Flashcard.objects.filter(user=self.user).count(), 1)
 
         q_res = self.client.post(
@@ -127,3 +129,14 @@ class Phase7AITutorAPITests(APITestCase):
             format="json",
         )
         self.assertEqual(res_quiz.status_code, status.HTTP_404_NOT_FOUND)
+
+    def test_general_chat_flashcard_requires_concept_and_uses_prompt(self):
+        chat = AIConversation.objects.create(user=self.user, title="General")
+        url = f"/api/ai-tutor/conversations/{chat.id}/generate-flashcard/"
+        self.assertEqual(self.client.post(url, {}).status_code, status.HTTP_400_BAD_REQUEST)
+        response = self.client.post(
+            url, {"concept_id": self.concept.id, "prompt": "Explain paging."}
+        )
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+        self.assertEqual(response.data["front"], "Explain paging.")
+        self.assertEqual(response.data["concept"], self.concept.id)

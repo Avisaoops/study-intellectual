@@ -4,6 +4,8 @@ from rest_framework.response import Response
 
 from apps.flashcards.models import Flashcard
 from apps.knowledge.models import Concept
+from apps.quizzes.models import Question, Quiz
+from apps.quizzes.serializers import FlashcardSerializer
 from .models import AIConversation, AIMessage
 from .serializers import AIConversationSerializer, AIMessageSerializer
 from .services.ai_service import AIService
@@ -96,25 +98,7 @@ class AIConversationViewSet(viewsets.ModelViewSet):
                 status=status.HTTP_404_NOT_FOUND,
             )
 
-        concept = conversation.concept
-        if not concept and request.data.get("concept_id"):
-            concept = Concept.objects.filter(
-                pk=request.data.get("concept_id"),
-                topic__course__owner=request.user,
-            ).first()
-        if not concept:
-            return Response(
-                {"detail": "A valid owned concept is required to generate a question."},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
-
-        last_user_msg = (
-            conversation.messages.filter(sender="user").order_by("-created_at").first()
-        )
-        source_text = (request.data.get("prompt") or "").strip() or (
-            last_user_msg.content if last_user_msg else ""
-        )
-
+        concept, source_text = self._draft_inputs(conversation, request)
         draft = AIService().build_question_draft(concept, source_text=source_text)
         question = Question(quiz=quiz, **draft)
         question.full_clean()
@@ -129,3 +113,26 @@ class AIConversationViewSet(viewsets.ModelViewSet):
             },
             status=status.HTTP_201_CREATED,
         )
+
+    @action(detail=True, methods=["post"], url_path="generate-flashcard")
+    def generate_flashcard(self, request, pk=None):
+        conversation = self.get_object()
+        concept, source_text = self._draft_inputs(conversation, request)
+        draft = AIService().build_flashcard_draft(concept, source_text=source_text)
+        card = Flashcard.objects.create(user=request.user, concept=concept, **draft)
+        return Response(FlashcardSerializer(card).data, status=status.HTTP_201_CREATED)
+
+    def _draft_inputs(self, conversation, request):
+        concept_id = conversation.concept_id or request.data.get("concept_id")
+        concept = serializers.PrimaryKeyRelatedField(
+            queryset=Concept.objects.filter(topic__course__owner=request.user)
+        ).run_validation(concept_id)
+        prompt = serializers.CharField(allow_blank=True).run_validation(
+            request.data.get("prompt", "")
+        )
+        if not prompt:
+            last_message = (
+                conversation.messages.filter(sender="user").order_by("-created_at").first()
+            )
+            prompt = last_message.content if last_message else ""
+        return concept, prompt
