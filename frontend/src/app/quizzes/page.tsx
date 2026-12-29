@@ -1,4 +1,5 @@
 "use client";
+import { useLanguage } from "@/context/Language";
 
 import { useStudyData } from "@/lib/useStudyData";
 
@@ -15,7 +16,7 @@ import {
 } from "@/lib/api";
 
 function getQuestionOptions(
-  question: QuestionDTO
+  question: QuestionDTO,
 ): { key: QuestionOptionKey; label: string }[] {
   const candidates: { key: QuestionOptionKey; label: string }[] = [
     { key: "A", label: question.option_a },
@@ -27,6 +28,7 @@ function getQuestionOptions(
 }
 
 export default function QuizzesPage() {
+  const ui = useLanguage();
   const [quizzes, setQuizzes] = useState<QuizDTO[]>([]);
   const [attempts, setAttempts] = useState<QuizAttemptDTO[]>([]);
   const [topics, setTopics] = useState<TopicDTO[]>([]);
@@ -74,17 +76,15 @@ export default function QuizzesPage() {
       setQuizzes(quizList);
       setAttempts(attemptList);
       setTopics(topicList);
-      setNewQuizTopicId((prev) =>
-        prev || (topicList[0] ? String(topicList[0].id) : "")
+      setNewQuizTopicId(
+        (prev) => prev || (topicList[0] ? String(topicList[0].id) : ""),
       );
 
       if (quizList.length > 0) {
         setSelectedQuizId((prev) => prev ?? quizList[0].id);
       }
     } catch (err) {
-      setError(
-        err instanceof Error ? err.message : "Failed to load quiz data"
-      );
+      setError(err instanceof Error ? err.message : "Failed to load quiz data");
     } finally {
       setLoading(false);
     }
@@ -103,7 +103,10 @@ export default function QuizzesPage() {
     setError(null);
   }
 
-  function handleChooseOption(questionId: number, optionKey: QuestionOptionKey) {
+  function handleChooseOption(
+    questionId: number,
+    optionKey: QuestionOptionKey,
+  ) {
     if (submitted) return;
     setAnswers((prev) => ({ ...prev, [questionId]: optionKey }));
   }
@@ -123,7 +126,7 @@ export default function QuizzesPage() {
       await loadQuizData();
       setSelectedQuizId(created.id);
       setStep(0);
-    setAnswers({});
+      setAnswers({});
       setSubmitted(false);
       setLastResult(null);
     } catch (err) {
@@ -148,9 +151,10 @@ export default function QuizzesPage() {
         option_b: optB.trim(),
         option_c: qType === "single" ? optC.trim() : "",
         option_d: qType === "single" ? optD.trim() : "",
-        correct_option: qType === "true_false" && !["A", "B"].includes(correctOpt)
-          ? "A"
-          : correctOpt,
+        correct_option:
+          qType === "true_false" && !["A", "B"].includes(correctOpt)
+            ? "A"
+            : correctOpt,
         explanation: qExplanation.trim(),
       });
       setQText("");
@@ -172,8 +176,13 @@ export default function QuizzesPage() {
     e.preventDefault();
     if (!activeQuiz || activeQuiz.questions.length === 0) return;
 
-    if (submitted || submitting || step !== activeQuiz.questions.length - 1 ||
-        activeQuiz.questions.some(q => !answers[q.id])) return;
+    if (
+      submitted ||
+      submitting ||
+      step !== activeQuiz.questions.length - 1 ||
+      activeQuiz.questions.some((q) => !answers[q.id])
+    )
+      return;
     const total = activeQuiz.questions.length;
     let correctCount = 0;
 
@@ -201,7 +210,7 @@ export default function QuizzesPage() {
       setAttempts((prev) => [savedAttempt, ...prev]);
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : "Failed to submit quiz attempt"
+        err instanceof Error ? err.message : "Failed to submit quiz attempt",
       );
     } finally {
       setSubmitting(false);
@@ -220,13 +229,17 @@ export default function QuizzesPage() {
       <header className="flex flex-wrap items-center justify-between gap-4 border-b border-stone-200 pb-4">
         <div>
           <h1 className="text-2xl font-bold text-stone-900">
-            Active Recall &amp; Quizzes
+            {ui.tr("Active Recall & Quizzes")}{" "}
           </h1>
           <p className="text-sm text-stone-600">
-            Create quizzes, practice A/B/C/D or True/False questions, and track scores.
+            {ui.tr(
+              "Create quizzes, practice A/B/C/D or True/False questions, and track scores.",
+            )}{" "}
           </p>
         </div>
-        <Link className="account-action" href="/practice">Open practice →</Link>
+        <Link className="account-action" href="/practice">
+          {ui.tr("Open practice →")}
+        </Link>
       </header>
 
       {error && (
@@ -241,17 +254,17 @@ export default function QuizzesPage() {
       {!hasToken ? (
         <div className="rounded-xl border border-stone-200 bg-white p-6 text-sm">
           <p className="mb-3 text-stone-700">
-            Sign in to access your study materials.
+            {ui.tr("Sign in to access your study materials.")}{" "}
           </p>
           <Link
             href="/login"
             className="inline-block rounded-lg bg-[#2F4F3E] px-4 py-2 text-white"
           >
-            Go to Sign In
+            {ui.tr("Go to Sign In")}{" "}
           </Link>
         </div>
       ) : loading ? (
-        <p className="text-sm text-stone-600">Loading quizzes...</p>
+        <p className="text-sm text-stone-600">{ui.tr("Loading quizzes...")}</p>
       ) : (
         <div className="grid gap-6 lg:grid-cols-3">
           <aside className="space-y-6">
@@ -260,13 +273,15 @@ export default function QuizzesPage() {
               onSubmit={handleCreateQuiz}
               className="space-y-2.5 rounded-xl border border-stone-200 bg-white p-4 text-xs"
             >
-              <h2 className="text-sm font-semibold text-stone-900">New Quiz</h2>
+              <h2 className="text-sm font-semibold text-stone-900">
+                {ui.tr("New Quiz")}
+              </h2>
               <select
                 value={newQuizTopicId}
                 onChange={(e) => setNewQuizTopicId(e.target.value)}
                 className="w-full rounded-lg border border-stone-300 bg-white px-2.5 py-2"
               >
-                <option value="">No linked topic</option>
+                <option value="">{ui.tr("No linked topic")}</option>
                 {topics.map((t) => (
                   <option key={t.id} value={t.id}>
                     {t.title}
@@ -276,7 +291,7 @@ export default function QuizzesPage() {
               <input
                 type="text"
                 required
-                placeholder="Quiz title (e.g., Deadlocks Check)"
+                placeholder={ui.tr("Quiz title (e.g., Deadlocks Check)")}
                 value={newQuizTitle}
                 onChange={(e) => setNewQuizTitle(e.target.value)}
                 className="w-full rounded-lg border border-stone-300 px-2.5 py-2"
@@ -286,19 +301,20 @@ export default function QuizzesPage() {
                 disabled={creatingQuiz}
                 className="w-full rounded-lg bg-[#2F4F3E] px-3 py-2 font-medium text-white hover:opacity-90 disabled:opacity-50"
               >
-                {creatingQuiz ? "Creating..." : "Create Quiz"}
+                {creatingQuiz ? ui.tr("Creating...") : ui.tr("Create Quiz")}
               </button>
             </form>
 
             {/* Quiz Selector */}
             <section className="space-y-3 rounded-xl border border-stone-200 bg-white p-4">
               <h2 className="font-semibold text-stone-900">
-                Your Quizzes ({quizzes.length})
+                {ui.tr("Your Quizzes (")}
+                {ui.num(quizzes.length)})
               </h2>
 
               {quizzes.length === 0 ? (
                 <p className="text-xs text-stone-500">
-                  No quizzes yet. Create your first quiz above.
+                  {ui.tr("No quizzes yet. Create your first quiz above.")}{" "}
                 </p>
               ) : (
                 <ul className="space-y-2">
@@ -318,7 +334,7 @@ export default function QuizzesPage() {
                           <div>{quiz.title}</div>
                           <div className="mt-0.5 text-xs text-stone-500">
                             {quiz.topic_title ? `${quiz.topic_title} · ` : ""}
-                            {quiz.questions.length} questions
+                            {ui.num(quiz.questions.length)} {ui.tr("questions")}
                           </div>
                         </button>
                       </li>
@@ -330,11 +346,13 @@ export default function QuizzesPage() {
 
             {/* Recent Attempts */}
             <section className="space-y-3 rounded-xl border border-stone-200 bg-white p-4">
-              <h2 className="font-semibold text-stone-900">Recent Attempts</h2>
+              <h2 className="font-semibold text-stone-900">
+                {ui.tr("Recent Attempts")}
+              </h2>
 
               {attempts.length === 0 ? (
                 <p className="text-xs text-stone-500">
-                  No quiz attempts recorded yet.
+                  {ui.tr("No quiz attempts recorded yet.")}{" "}
                 </p>
               ) : (
                 <ul className="space-y-2 text-xs">
@@ -348,7 +366,7 @@ export default function QuizzesPage() {
                           {attempt.quiz_title || `Quiz #${attempt.quiz}`}
                         </div>
                         <div className="text-[11px] text-stone-500">
-                          {new Date(attempt.started_at).toLocaleDateString()}
+                          {ui.stamp(new Date(attempt.started_at), false)}
                         </div>
                       </div>
                       <span className="rounded-full bg-[#2F4F3E]/10 px-2.5 py-0.5 font-semibold text-[#2F4F3E]">
@@ -365,7 +383,9 @@ export default function QuizzesPage() {
           <section className="space-y-6 rounded-xl border border-stone-200 bg-white p-6 lg:col-span-2">
             {!activeQuiz ? (
               <p className="text-sm text-stone-500">
-                Create or select a quiz from the left to begin practicing.
+                {ui.tr(
+                  "Create or select a quiz from the left to begin practicing.",
+                )}{" "}
               </p>
             ) : (
               <>
@@ -385,11 +405,12 @@ export default function QuizzesPage() {
                     <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#2F4F3E]/30 bg-[#2F4F3E]/10 p-4 text-sm">
                       <div>
                         <span className="font-semibold text-[#2F4F3E]">
-                          Score: {lastResult.percentage}% ({lastResult.correctCount}
-                          /{lastResult.total})
+                          {ui.tr("Score:")} {ui.num(lastResult.percentage)}% (
+                          {ui.num(lastResult.correctCount)}/
+                          {ui.num(lastResult.total)})
                         </span>{" "}
                         <span className="text-stone-700">
-                          — recorded to your attempt history.
+                          {ui.tr("— recorded to your attempt history.")}{" "}
                         </span>
                       </div>
                       <button
@@ -397,20 +418,30 @@ export default function QuizzesPage() {
                         onClick={handleRetake}
                         className="rounded-lg bg-[#2F4F3E] px-3 py-1.5 text-xs font-medium text-white"
                       >
-                        Retake Quiz
+                        {ui.tr("Retake Quiz")}{" "}
                       </button>
                     </div>
                   )}
 
                   {activeQuiz.questions.length === 0 ? (
                     <p className="text-sm text-stone-500">
-                      This quiz has no questions yet. Add one below.
+                      {ui.tr(
+                        "This quiz has no questions yet. Add one below.",
+                      )}{" "}
                     </p>
                   ) : (
                     <div className="space-y-5">
                       <div className="quiz-progress">
-                        <span>{submitted ? "Review" : "Question"} {step + 1} of {activeQuiz.questions.length}</span>
-                        <progress aria-label="Question position" value={step + 1} max={activeQuiz.questions.length}/>
+                        <span>
+                          {submitted ? ui.tr("Review") : ui.tr("Question")}{" "}
+                          {ui.num(step + 1)} {ui.tr("of")}{" "}
+                          {ui.num(activeQuiz.questions.length)}
+                        </span>
+                        <progress
+                          aria-label={ui.tr("Question position")}
+                          value={step + 1}
+                          max={activeQuiz.questions.length}
+                        />
                       </div>
                       {activeQuiz.questions.map((question, index) => {
                         if (step !== index) return null;
@@ -418,17 +449,14 @@ export default function QuizzesPage() {
                         const options = getQuestionOptions(question);
 
                         return (
-                          <div
-                            key={question.id}
-                            className="question-sheet"
-                          >
+                          <div key={question.id} className="question-sheet">
                             <div className="font-medium text-stone-900">
                               {question.text}
                             </div>
 
                             {!submitted && question.hint && (
                               <p className="text-xs italic text-stone-500">
-                                Hint: {question.hint}
+                                {ui.tr("Hint:")} {question.hint}
                               </p>
                             )}
 
@@ -472,7 +500,16 @@ export default function QuizzesPage() {
                                     <span className="font-semibold text-stone-700">
                                       {opt.key}.
                                     </span>
-                                    <span>{opt.label}{submitted && isCorrectOption && " ✓ Correct"}{submitted && isChosen && !isCorrectOption && " · Your answer"}</span>
+                                    <span>
+                                      {opt.label}
+                                      {submitted &&
+                                        isCorrectOption &&
+                                        ui.tr(" ✓ Correct")}
+                                      {submitted &&
+                                        isChosen &&
+                                        !isCorrectOption &&
+                                        ui.tr(" · Your answer")}
+                                    </span>
                                   </label>
                                 );
                               })}
@@ -481,7 +518,7 @@ export default function QuizzesPage() {
                             {submitted && question.explanation && (
                               <div className="rounded-lg border border-stone-200 bg-white p-3 text-xs text-stone-700">
                                 <strong className="text-stone-900">
-                                  Explanation:
+                                  {ui.tr("Explanation:")}{" "}
                                 </strong>{" "}
                                 {question.explanation}
                               </div>
@@ -494,124 +531,169 @@ export default function QuizzesPage() {
 
                   {activeQuiz.questions.length > 0 && (
                     <div className="quiz-actions">
-                      <button type="button" disabled={!step || submitting} onClick={() => setStep(step - 1)}>Previous</button>
-                      {step < activeQuiz.questions.length - 1 ?
-                        <button key="next" type="button" disabled={!submitted && !answers[activeQuiz.questions[step].id]}
-                          onClick={() => setStep(step + 1)}>Next question →</button> :
-                        !submitted && <button key="submit" type="submit"
-                          disabled={submitting || activeQuiz.questions.some(q => !answers[q.id])}>
-                          {submitting ? "Saving…" : "Submit quiz"}
-                        </button>}
+                      <button
+                        type="button"
+                        disabled={!step || submitting}
+                        onClick={() => setStep(step - 1)}
+                      >
+                        {ui.tr("Previous")}
+                      </button>
+                      {step < activeQuiz.questions.length - 1 ? (
+                        <button
+                          key="next"
+                          type="button"
+                          disabled={
+                            !submitted &&
+                            !answers[activeQuiz.questions[step].id]
+                          }
+                          onClick={() => setStep(step + 1)}
+                        >
+                          {ui.tr("Next question →")}
+                        </button>
+                      ) : (
+                        !submitted && (
+                          <button
+                            key="submit"
+                            type="submit"
+                            disabled={
+                              submitting ||
+                              activeQuiz.questions.some((q) => !answers[q.id])
+                            }
+                          >
+                            {submitting
+                              ? ui.tr("Saving…")
+                              : ui.tr("Submit quiz")}
+                          </button>
+                        )
+                      )}
                     </div>
                   )}
                 </form>
 
-                <details open={!activeQuiz.questions.length} className="question-editor">
-                  <summary>+ Add a question</summary>
-                <form
-                  onSubmit={handleAddQuestion}
-                  className="space-y-3 border-t border-stone-200 pt-5 text-xs"
+                <details
+                  open={!activeQuiz.questions.length}
+                  className="question-editor"
                 >
-                  <div className="flex items-center justify-between">
-                    <h3 className="text-sm font-semibold text-stone-900">
-                      Add Question to &ldquo;{activeQuiz.title}&rdquo;
-                    </h3>
-                    <select
-                      value={qType}
-                      onChange={(e) => {
-                        const nextType = e.target.value as "single" | "true_false";
-                        setQType(nextType);
-                        if (nextType === "true_false") {
-                          setOptA("True");
-                          setOptB("False");
-                          setOptC("");
-                          setOptD("");
-                          setCorrectOpt("A");
-                        }
-                      }}
-                      className="rounded-lg border border-stone-300 bg-white px-2.5 py-1.5"
-                    >
-                      <option value="single">Single Choice (A–D)</option>
-                      <option value="true_false">True / False</option>
-                    </select>
-                  </div>
-
-                  <input
-                    type="text"
-                    required
-                    placeholder="Question text"
-                    value={qText}
-                    onChange={(e) => setQText(e.target.value)}
-                    className="w-full rounded-lg border border-stone-300 px-3 py-2"
-                  />
-
-                  <div className="grid gap-2 sm:grid-cols-2">
-                    <input
-                      type="text"
-                      required
-                      placeholder="Option A (required)"
-                      value={optA}
-                      onChange={(e) => setOptA(e.target.value)}
-                      className="rounded-lg border border-stone-300 px-3 py-2"
-                    />
-                    <input
-                      type="text"
-                      required
-                      placeholder="Option B (required)"
-                      value={optB}
-                      onChange={(e) => setOptB(e.target.value)}
-                      className="rounded-lg border border-stone-300 px-3 py-2"
-                    />
-                    {qType === "single" && (
-                      <>
-                        <input
-                          type="text"
-                          placeholder="Option C (optional)"
-                          value={optC}
-                          onChange={(e) => setOptC(e.target.value)}
-                          className="rounded-lg border border-stone-300 px-3 py-2"
-                        />
-                        <input
-                          type="text"
-                          placeholder="Option D (optional)"
-                          value={optD}
-                          onChange={(e) => setOptD(e.target.value)}
-                          className="rounded-lg border border-stone-300 px-3 py-2"
-                        />
-                      </>
-                    )}
-                  </div>
-
-                  <div className="grid gap-2 sm:grid-cols-3">
-                    <select
-                      value={correctOpt}
-                      onChange={(e) =>
-                        setCorrectOpt(e.target.value as QuestionOptionKey)
-                      }
-                      className="rounded-lg border border-stone-300 bg-white px-2.5 py-2"
-                    >
-                      <option value="A">Correct: A</option>
-                      <option value="B">Correct: B</option>
-                      {qType === "single" && <option value="C">Correct: C</option>}
-                      {qType === "single" && <option value="D">Correct: D</option>}
-                    </select>
-                    <input
-                      type="text"
-                      placeholder="Explanation shown after submit (optional)"
-                      value={qExplanation}
-                      onChange={(e) => setQExplanation(e.target.value)}
-                      className="rounded-lg border border-stone-300 px-3 py-2 sm:col-span-2"
-                    />
-                  </div>
-
-                  <button
-                    type="submit"
-                    disabled={addingQuestion}
-                    className="rounded-lg bg-[#2F4F3E] px-4 py-2 font-medium text-white hover:opacity-90 disabled:opacity-50"
+                  <summary>{ui.tr("+ Add a question")}</summary>
+                  <form
+                    onSubmit={handleAddQuestion}
+                    className="space-y-3 border-t border-stone-200 pt-5 text-xs"
                   >
-                    {addingQuestion ? "Adding..." : "Add Question"}
-                  </button>
-                </form>
+                    <div className="flex items-center justify-between">
+                      <h3 className="text-sm font-semibold text-stone-900">
+                        {ui.tr("Add Question to “")}
+                        {activeQuiz.title}
+                        {ui.tr("”")}{" "}
+                      </h3>
+                      <select
+                        value={qType}
+                        onChange={(e) => {
+                          const nextType = e.target.value as
+                            "single" | "true_false";
+                          setQType(nextType);
+                          if (nextType === "true_false") {
+                            setOptA("True");
+                            setOptB("False");
+                            setOptC("");
+                            setOptD("");
+                            setCorrectOpt("A");
+                          }
+                        }}
+                        className="rounded-lg border border-stone-300 bg-white px-2.5 py-1.5"
+                      >
+                        <option value="single">
+                          {ui.tr("Single Choice (A–D)")}
+                        </option>
+                        <option value="true_false">
+                          {ui.tr("True / False")}
+                        </option>
+                      </select>
+                    </div>
+
+                    <input
+                      type="text"
+                      required
+                      placeholder={ui.tr("Question text")}
+                      value={qText}
+                      onChange={(e) => setQText(e.target.value)}
+                      className="w-full rounded-lg border border-stone-300 px-3 py-2"
+                    />
+
+                    <div className="grid gap-2 sm:grid-cols-2">
+                      <input
+                        type="text"
+                        required
+                        placeholder={ui.tr("Option A (required)")}
+                        value={optA}
+                        onChange={(e) => setOptA(e.target.value)}
+                        className="rounded-lg border border-stone-300 px-3 py-2"
+                      />
+                      <input
+                        type="text"
+                        required
+                        placeholder={ui.tr("Option B (required)")}
+                        value={optB}
+                        onChange={(e) => setOptB(e.target.value)}
+                        className="rounded-lg border border-stone-300 px-3 py-2"
+                      />
+                      {qType === "single" && (
+                        <>
+                          <input
+                            type="text"
+                            placeholder={ui.tr("Option C (optional)")}
+                            value={optC}
+                            onChange={(e) => setOptC(e.target.value)}
+                            className="rounded-lg border border-stone-300 px-3 py-2"
+                          />
+                          <input
+                            type="text"
+                            placeholder={ui.tr("Option D (optional)")}
+                            value={optD}
+                            onChange={(e) => setOptD(e.target.value)}
+                            className="rounded-lg border border-stone-300 px-3 py-2"
+                          />
+                        </>
+                      )}
+                    </div>
+
+                    <div className="grid gap-2 sm:grid-cols-3">
+                      <select
+                        value={correctOpt}
+                        onChange={(e) =>
+                          setCorrectOpt(e.target.value as QuestionOptionKey)
+                        }
+                        className="rounded-lg border border-stone-300 bg-white px-2.5 py-2"
+                      >
+                        <option value="A">{ui.tr("Correct: A")}</option>
+                        <option value="B">{ui.tr("Correct: B")}</option>
+                        {qType === "single" && (
+                          <option value="C">{ui.tr("Correct: C")}</option>
+                        )}
+                        {qType === "single" && (
+                          <option value="D">{ui.tr("Correct: D")}</option>
+                        )}
+                      </select>
+                      <input
+                        type="text"
+                        placeholder={ui.tr(
+                          "Explanation shown after submit (optional)",
+                        )}
+                        value={qExplanation}
+                        onChange={(e) => setQExplanation(e.target.value)}
+                        className="rounded-lg border border-stone-300 px-3 py-2 sm:col-span-2"
+                      />
+                    </div>
+
+                    <button
+                      type="submit"
+                      disabled={addingQuestion}
+                      className="rounded-lg bg-[#2F4F3E] px-4 py-2 font-medium text-white hover:opacity-90 disabled:opacity-50"
+                    >
+                      {addingQuestion
+                        ? ui.tr("Adding...")
+                        : ui.tr("Add Question")}
+                    </button>
+                  </form>
                 </details>
               </>
             )}

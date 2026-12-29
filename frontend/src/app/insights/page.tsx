@@ -1,11 +1,12 @@
 "use client";
+import { useLanguage } from "@/context/Language";
+import { monthDays } from "@/lib/calendar";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { useAccount } from "@/context/Account";
 import { apiFetch } from "@/lib/api";
 import { completion } from "@/lib/paths";
 import {
-  dateOf,
   mastery,
   move,
   percent,
@@ -18,19 +19,11 @@ import {
 } from "@/lib/insights";
 import s from "./insights.module.css";
 
-const label = (key: string) =>
-  dateOf(key).toLocaleDateString("en-US", {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-    timeZone: "UTC",
-  });
-const hours = (m: number) =>
-  m < 60 ? m + " min" : Math.floor(m / 60) + "h " + (m % 60) + "m";
 const metricNames = ["Focus", "Responses", "Recall"] as const;
 const practice = (id: string) => "/practice?topic=" + encodeURIComponent(id);
 
 export default function Insights() {
+  const ui = useLanguage();
   const { profile, loading } = useAccount();
   const [snapshot, setSnapshot] = useState<{
     data: Data;
@@ -78,29 +71,40 @@ export default function Insights() {
     return (
       <main className="p-8">
         <Link className="account-action" href="/login">
-          Sign in to see your insights
+          {ui.tr("Sign in to see your insights")}{" "}
         </Link>
       </main>
     );
   if (error)
     return (
       <main className="p-8" role="alert">
-        Couldn’t load your insights.{" "}
-        <button onClick={() => refresh()}>Try again</button>
+        {ui.tr("Couldn’t load your insights.")}{" "}
+        <button onClick={() => refresh()}>{ui.tr("Try again")}</button>
       </main>
     );
   if (!profile || !snapshot)
-    return <main className="p-8">Preparing your insights…</main>;
+    return <main className="p-8">{ui.tr("Preparing your insights…")}</main>;
   const {
     data: { today, days, labels },
     items,
     now,
   } = snapshot;
   const date = anchor || today;
-  const dates = range(date, period);
+  const label = ui.day;
+  const hours = (m: number) =>
+    ui.rtl
+      ? ui.num(m) + " دقیقه"
+      : m < 60
+        ? m + ui.tr(" min")
+        : Math.floor(m / 60) + "h " + (m % 60) + "m";
+  const windowDates = (offset: number) =>
+    period === "Month" && ui.p.calendar === "persian"
+      ? monthDays(date, offset)
+      : range(date, period, offset, ui.p.firstDay);
+  const dates = windowDates(0);
   const elapsed = dates.filter((d) => d <= today);
   const current = sum(days, elapsed);
-  const prior = range(date, period, -1);
+  const prior = windowDates(-1);
   const previous = sum(
     days,
     elapsed.length === dates.length ? prior : prior.slice(0, elapsed.length),
@@ -137,7 +141,7 @@ export default function Insights() {
     .sort((a, b) => a.rate - b.rate || b.total - a.total);
   const peak = Math.max(...current.hours);
   const peakHour = current.hours.indexOf(peak);
-  const weekStart = range(today, "Week")[0];
+  const weekStart = range(today, "Week", 0, ui.p.firstDay)[0];
   const heat = Array.from({ length: 112 }, (_, i) => move(weekStart, i - 105));
   const comparable = ranked.filter(
     (t) => t.total >= 3 && !t.id.startsWith("archived:"),
@@ -150,30 +154,33 @@ export default function Insights() {
     recs.push({
       text:
         due === 1
-          ? "One card is due. Review it before starting a new topic."
-          : due + " cards are due. Review them before starting a new topic.",
+          ? ui.tr("One card is due. Review it before starting a new topic.")
+          : due +
+            ui.tr(" cards are due. Review them before starting a new topic."),
       href: "/practice",
     });
   if (weak)
     recs.push({
       text:
         weak.title +
-        " is at " +
+        ui.tr(" is at ") +
         weak.percent +
-        "%. Try a short written recall round.",
+        ui.tr("%. Try a short written recall round."),
       href: practice(weak.id),
     });
   if (remaining > 0)
     recs.push({
       text:
-        "Plan a " +
+        ui.tr("Plan a ") +
         Math.min(25, remaining) +
-        "-minute session toward your daily focus goal.",
+        ui.tr("-minute session toward your daily focus goal."),
       href: "/planner",
     });
   if (!items.length)
     recs.push({
-      text: "Create a flashcard from a Library note to start tracking recall.",
+      text: ui.tr(
+        "Create a flashcard from a Library note to start tracking recall.",
+      ),
       href: "/courses",
     });
   const activePath = profile.paths.find((p) =>
@@ -182,7 +189,7 @@ export default function Insights() {
   if (activePath)
     recs.push({
       text:
-        "Next in " +
+        ui.tr("Next in ") +
         activePath.title +
         " · " +
         activePath.milestones.find((m) => !m.completed)?.title,
@@ -190,7 +197,7 @@ export default function Insights() {
     });
   if (!recs.length)
     recs.push({
-      text: "No cards due. Use the time to test a new topic.",
+      text: ui.tr("No cards due. Use the time to test a new topic."),
       href: "/practice",
     });
   const awards: [string, string, boolean][] = [
@@ -223,7 +230,7 @@ export default function Insights() {
     metric === "Recall" ? 100 : Math.max(1, ...chart.map((p) => p.value ?? 0));
   const title =
     period === "Month"
-      ? dateOf(date).toLocaleDateString("en-US", {
+      ? ui.day(date, {
           month: "long",
           year: "numeric",
           timeZone: "UTC",
@@ -234,68 +241,75 @@ export default function Insights() {
   return (
     <main className={s.root}>
       <header className={s.hero}>
-        <small>LEARNING INSIGHTS</small>
-        <h1>Your progress</h1>
+        <small>{ui.tr("LEARNING INSIGHTS")}</small>
+        <h1>{ui.tr("Your progress")}</h1>
         <p>
           {history.length
             ? history.length +
-              " active days · Best streak " +
+              ui.tr(" active days · Best streak ") +
               streaks.best +
-              " days"
-            : "Your first focus session or practice round will appear here."}
+              ui.tr(" days")
+            : ui.tr(
+                "Your first focus session or practice round will appear here.",
+              )}
         </p>
         <div className={s.streak}>
-          <strong>{streaks.current}</strong> day streak
+          <strong>{ui.num(streaks.current)}</strong> {ui.tr("day streak")}{" "}
         </div>
       </header>
       <div className={s.row}>
         <div className={s.tabs}>
           {(["Day", "Week", "Month"] as const).map((p) => (
             <button
-              key={p}
+              key={ui.tr(p)}
               aria-pressed={p === period}
               onClick={() => jump(date, p)}
             >
-              {p}
+              {ui.tr(p)}
             </button>
           ))}
         </div>
         <div className={s.tabs}>
           <button
-            aria-label="Previous period"
+            aria-label={ui.tr("Previous period")}
             onClick={() => jump(prior[0], period)}
           >
             ‹
           </button>
           <b>{title}</b>
           <button
-            aria-label="Next period"
+            aria-label={ui.tr("Next period")}
             disabled={dates.includes(today)}
-            onClick={() => jump(range(date, period, 1)[0], period)}
+            onClick={() => jump(windowDates(1)[0], period)}
           >
             ›
           </button>
         </div>
-        <button onClick={() => jump(today, period)}>Today</button>
+        <button onClick={() => jump(today, period)}>{ui.tr("Today")}</button>
       </div>
-      <section className={s.stats} aria-label="Period totals">
+      <section className={s.stats} aria-label={ui.tr("Period totals")}>
         {[
           [
             "Focus time",
             hours(current.minutes),
             current.sessions +
-              (current.sessions === 1 ? " session" : " sessions"),
+              (current.sessions === 1 ? ui.tr(" session") : ui.tr(" sessions")),
           ],
           [
             "Practice accuracy",
             percent(current.correct, current.answers),
-            current.correct + " of " + current.answers + " recalled",
+            current.correct +
+              ui.tr(" of ") +
+              current.answers +
+              ui.tr(" recalled"),
           ],
           [
             "Delayed recall",
             percent(current.recalled, current.delayed),
             current.delayed +
-              (current.delayed === 1 ? " spaced review" : " spaced reviews"),
+              (current.delayed === 1
+                ? ui.tr(" spaced review")
+                : ui.tr(" spaced reviews")),
           ],
           [
             "Quiz average",
@@ -304,41 +318,42 @@ export default function Insights() {
               : "—",
             current.quizzes +
               (current.quizzes === 1
-                ? " completed quiz"
-                : " completed quizzes"),
+                ? ui.tr(" completed quiz")
+                : ui.tr(" completed quizzes")),
           ],
         ].map(([name, value, caption]) => (
           <article key={name}>
-            <small>{name}</small>
-            <strong>{value}</strong>
-            <p>{caption}</p>
+            <small>{ui.tr(name)}</small>
+            <strong>{ui.num(value)}</strong>
+            <p>{ui.num(caption)}</p>
           </article>
         ))}
       </section>
       <div className={s.columns}>
         <section className={s.panel}>
           <div className={s.row}>
-            <h2>Study trends</h2>
+            <h2>{ui.tr("Study trends")}</h2>
             <div className={s.tabs}>
               {metricNames.map((m) => (
                 <button
-                  key={m}
+                  key={ui.tr(m)}
                   aria-pressed={metric === m}
                   onClick={() => change(m)}
                 >
-                  {m}
+                  {ui.tr(m)}
                 </button>
               ))}
             </div>
           </div>
           <p>
             {delta === 0
-              ? "Same focus time as"
+              ? ui.tr("Same focus time as")
               : hours(Math.abs(delta)) +
-                (delta > 0 ? " more" : " less") +
-                " focus than"}{" "}
-            the previous {period.toLowerCase()}
-            {elapsed.length !== dates.length ? " to date" : ""}.
+                (delta > 0 ? ui.tr(" more") : ui.tr(" less")) +
+                ui.tr(" focus than")}{" "}
+            {ui.tr("the previous")}{" "}
+            {ui.rtl ? ui.tr(period) : period.toLowerCase()}
+            {elapsed.length !== dates.length ? ui.tr(" to date") : ""}.
           </p>
           <div className={s.chart} aria-label={metric + " chart"}>
             {chart.map(({ date: d, value }, index) => {
@@ -357,8 +372,8 @@ export default function Insights() {
                 <button
                   key={d}
                   disabled={d > today}
-                  title={info}
-                  aria-label={info}
+                  title={ui.num(info)}
+                  aria-label={ui.num(info)}
                   aria-pressed={focusDay === d}
                   onClick={() => inspect(d)}
                 >
@@ -366,10 +381,10 @@ export default function Insights() {
                   <small>
                     {period === "Month"
                       ? index % 5 === 0
-                        ? index + 1
+                        ? ui.num(index + 1)
                         : ""
-                      : dateOf(d).toLocaleDateString("en-US", {
-                          weekday: "short",
+                      : ui.day(d, {
+                          weekday: ui.rtl ? "narrow" : "short",
                           timeZone: "UTC",
                         })}
                   </small>
@@ -377,67 +392,89 @@ export default function Insights() {
               );
             })}
           </div>
+          <details>
+            <summary>
+              {ui.rtl ? "جدول داده‌های نمودار" : "Chart data table"}
+            </summary>
+            <table>
+              <thead>
+                <tr>
+                  <th>{ui.rtl ? "تاریخ" : "Date"}</th>
+                  <th>{ui.tr(metric)}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {chart
+                  .filter((x) => x.date <= today)
+                  .map((x) => (
+                    <tr key={x.date}>
+                      <th scope="row">{label(x.date)}</th>
+                      <td>{ui.num(x.value ?? "—")}</td>
+                    </tr>
+                  ))}
+              </tbody>
+            </table>
+          </details>
           <div className={s.detail} aria-live="polite">
             <b>{label(focusDay)}</b>
             <p>
               {detail
                 ? hours(detail.minutes) +
-                  " focused · " +
+                  ui.tr(" focused · ") +
                   detail.answers +
-                  " responses · " +
+                  ui.tr(" responses · ") +
                   percent(detail.recalled, detail.delayed) +
-                  " delayed recall"
-                : "No completed sessions or practice yet."}
+                  ui.tr(" delayed recall")
+                : ui.tr("No completed sessions or practice yet.")}
             </p>
           </div>
           <p>
             {peak
-              ? "Most focus minutes ended between " +
+              ? ui.tr("Most focus minutes ended between ") +
                 String(peakHour).padStart(2, "0") +
-                ":00 and " +
+                ui.tr(":00 and ") +
                 String(peakHour).padStart(2, "0") +
                 ":59. "
               : ""}
             {current.sessions
-              ? "Average session · " +
+              ? ui.tr("Average session · ") +
                 Math.round(current.minutes / current.sessions) +
-                " min."
+                ui.tr(" min.")
               : ""}
           </p>
           <details>
-            <summary>How these numbers work</summary>
+            <summary>{ui.tr("How these numbers work")}</summary>
             <p>
-              Focus counts completed timers synced to your account, grouped by
-              local finish time. Accuracy includes ratings and retries. Delayed
-              recall counts repeat card ratings at least 24 hours apart. Hard,
-              Good and Easy count as recalled. A dash means no observations.
-              Quiz scores come from completed quizzes.
+              {ui.tr(
+                "Focus counts completed timers synced to your account, grouped by local finish time. Accuracy includes ratings and retries. Delayed recall counts repeat card ratings at least 24 hours apart. Hard, Good and Easy count as recalled. A dash means no observations. Quiz scores come from completed quizzes.",
+              )}{" "}
             </p>
           </details>
         </section>
         <aside className={s.panel}>
-          <h2>Next steps</h2>
-          <small>Based on your current activity</small>
+          <h2>{ui.tr("Next steps")}</h2>
+          <small>{ui.tr("Based on your current activity")}</small>
           {recs.slice(0, 3).map((r) => (
             <Link className={s.tip} key={r.href} href={r.href}>
-              {r.text} →
+              {ui.num(r.text)} →
             </Link>
           ))}
-          <h3>Daily goal</h3>
+          <h3>{ui.tr("Daily goal")}</h3>
           <progress max={profile.goal} value={days[today]?.minutes ?? 0} />
           <p>
-            {days[today]?.minutes ?? 0} of {profile.goal} min today
+            {ui.num(days[today]?.minutes ?? 0)} {ui.tr("of")}{" "}
+            {ui.num(profile.goal)} {ui.tr("min today")}{" "}
           </p>
         </aside>
       </div>
       <section className={s.panel}>
         <div className={s.row}>
-          <h2>Activity calendar</h2>
-          <small>Last 16 weeks · Select a day to explore</small>
+          <h2>{ui.tr("Activity calendar")}</h2>
+          <small>{ui.tr("Last 16 weeks · Select a day to explore")}</small>
         </div>
         <div className={s.heat}>
           {["M", "T", "W", "T", "F", "S", "S"].map((x, i) => (
-            <small key={i}>{x}</small>
+            <small key={i}>{ui.day(heat[i], { weekday: "narrow" })}</small>
           ))}
           {heat.map((d) => {
             const row = days[d];
@@ -458,8 +495,8 @@ export default function Insights() {
             return (
               <button
                 key={d}
-                title={info}
-                aria-label={info}
+                title={ui.num(info)}
+                aria-label={ui.num(info)}
                 aria-current={d === today ? "date" : undefined}
                 disabled={d > today}
                 style={{
@@ -485,29 +522,36 @@ export default function Insights() {
           })}
         </div>
         <p>
-          More color means more activity. Each focus minute adds 1 point, each
-          response 3 and each completed quiz 5.
+          {ui.tr(
+            "More color means more activity. Each focus minute adds 1 point, each response 3 and each completed quiz 5.",
+          )}{" "}
         </p>
       </section>
       <div className={s.pair}>
         <section className={s.panel}>
-          <h2>Topic performance</h2>
-          <p>{title} · Accuracy and response count</p>
+          <h2>{ui.tr("Topic performance")}</h2>
+          <p>
+            {title} {ui.tr("· Accuracy and response count")}
+          </p>
           {strongest && weakest && strongest.rate > weakest.rate && (
             <div className={s.detail}>
               <p>
-                Strongest · {strongest.title} (
-                {percent(strongest.correct, strongest.total)})
+                {ui.tr("Strongest ·")} {strongest.title} (
+                {ui.num(percent(strongest.correct, strongest.total))})
               </p>
               <p>
-                Lowest accuracy · {weakest.title} (
-                {percent(weakest.correct, weakest.total)})
+                {ui.tr("Lowest accuracy ·")} {weakest.title} (
+                {ui.num(percent(weakest.correct, weakest.total))})
               </p>
-              <small>Compared topics with at least three responses.</small>
+              <small>
+                {ui.tr("Compared topics with at least three responses.")}
+              </small>
             </div>
           )}
           {!ranked.length && (
-            <Link href="/practice">Practice to compare topics →</Link>
+            <Link href="/practice">
+              {ui.tr("Practice to compare topics →")}
+            </Link>
           )}
           {ranked
             .filter((t) => archive || !t.id.startsWith("archived:"))
@@ -516,61 +560,63 @@ export default function Insights() {
                 <div className={s.row}>
                   <b>{t.title}</b>
                   <span>
-                    {percent(t.correct, t.total)} · {t.total}{" "}
-                    {t.total === 1 ? "answer" : "answers"}
+                    {ui.num(percent(t.correct, t.total))} · {ui.num(t.total)}{" "}
+                    {t.total === 1 ? ui.tr("answer") : ui.tr("answers")}
                   </span>
                 </div>
                 <progress max={t.total} value={t.correct} />
                 <small>
-                  {t.id.startsWith("archived:") ? "Archived · " : ""}
+                  {t.id.startsWith("archived:") ? ui.tr("Archived · ") : ""}
                   {t.total < 3
-                    ? "Early result"
+                    ? ui.tr("Early result")
                     : t.rate < 0.7
-                      ? "Needs attention"
+                      ? ui.tr("Needs attention")
                       : t.rate >= 0.85
-                        ? "Strong"
-                        : "Developing"}
+                        ? ui.tr("Strong")
+                        : ui.tr("Developing")}
                 </small>
               </div>
             ))}
           {ranked.some((t) => t.id.startsWith("archived:")) && (
             <button onClick={() => showArchive(!archive)}>
-              {archive ? "Hide" : "Show"} archived topics
+              {archive ? ui.tr("Hide") : ui.tr("Show")}{" "}
+              {ui.tr("archived topics")}{" "}
             </button>
           )}
         </section>
         <section className={s.panel}>
-          <h2>Current mastery</h2>
+          <h2>{ui.tr("Current mastery")}</h2>
           <p>
-            Last five responses per item, across all dates. Select a topic to
-            practice.
+            {ui.tr(
+              "Last five responses per item, across all dates. Select a topic to practice.",
+            )}{" "}
           </p>
           {topics.map((t) => (
             <Link key={t.id} href={practice(t.id)}>
               <div className={s.row}>
                 <b>{t.title}</b>
-                <span>{t.count ? t.percent + "%" : "New"}</span>
+                <span>{t.count ? t.percent + "%" : ui.tr("New")}</span>
               </div>
               <progress value={t.percent} max={100} />
               <small>
                 {t.solid
-                  ? "Mastered"
+                  ? ui.tr("Mastered")
                   : t.weak
-                    ? "Needs attention"
+                    ? ui.tr("Needs attention")
                     : t.count
-                      ? "Learning"
-                      : "Unrated"}{" "}
+                      ? ui.tr("Learning")
+                      : ui.tr("Unrated")}{" "}
                 →
               </small>
             </Link>
           ))}
           {!topics.length && (
-            <Link href="/courses">Add learning material →</Link>
+            <Link href="/courses">{ui.tr("Add learning material →")}</Link>
           )}
         </section>
       </div>
       <section className={s.panel}>
-        <h2>Learning paths</h2>
+        <h2>{ui.tr("Learning paths")}</h2>
         {profile.paths.map((p) => {
           const c = completion(p);
           return (
@@ -578,8 +624,9 @@ export default function Insights() {
               <div className={s.row}>
                 <b>{p.title}</b>
                 <span>
-                  {c.count} / {c.total} milestones ·{" "}
-                  {p.sessions.filter((x) => x.completed).length} sessions done
+                  {ui.num(c.count)} / {ui.num(c.total)} {ui.tr("milestones ·")}{" "}
+                  {p.sessions.filter((x) => x.completed).length}{" "}
+                  {ui.tr("sessions done")}{" "}
                 </span>
               </div>
               <progress value={c.percent} max={100} />
@@ -587,21 +634,24 @@ export default function Insights() {
           );
         })}
         {!profile.paths.length && (
-          <Link href="/paths">Create your first learning path →</Link>
+          <Link href="/paths">
+            {ui.tr("Create your first learning path →")}
+          </Link>
         )}
       </section>
       <section className={s.panel}>
-        <h2>Achievements</h2>
+        <h2>{ui.tr("Achievements")}</h2>
         <p>
-          Streaks count consecutive local days with completed focus, practice or
-          quizzes. Today stays open until midnight.
+          {ui.tr(
+            "Streaks count consecutive local days with completed focus, practice or quizzes. Today stays open until midnight.",
+          )}{" "}
         </p>
         <div className={s.awards}>
           {awards.map(([name, rule, done]) => (
             <div key={name} data-earned={done}>
-              <small>{done ? "✓ Earned" : "Locked"}</small>
-              <h3>{name}</h3>
-              <p>{rule}</p>
+              <small>{done ? ui.tr("✓ Earned") : ui.tr("Locked")}</small>
+              <h3>{ui.tr(name)}</h3>
+              <p>{ui.tr(rule)}</p>
             </div>
           ))}
         </div>

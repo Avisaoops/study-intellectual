@@ -1,4 +1,5 @@
 "use client";
+import { useLanguage } from "@/context/Language";
 
 import { useStudyData } from "@/lib/useStudyData";
 
@@ -21,6 +22,7 @@ const MODE_LABELS: Record<AITutorMode, string> = {
 };
 
 export default function AITutorPage() {
+  const ui = useLanguage();
   const [conversations, setConversations] = useState<AIConversationDTO[]>([]);
   const [concepts, setConcepts] = useState<ConceptDTO[]>([]);
   const [quizzes, setQuizzes] = useState<QuizDTO[]>([]);
@@ -52,18 +54,18 @@ export default function AITutorPage() {
       setConversations(convList);
       setConcepts(conceptList);
       setQuizzes(quizList);
-      setConceptId((prev) =>
-        prev || (conceptList[0] ? String(conceptList[0].id) : "")
+      setConceptId(
+        (prev) => prev || (conceptList[0] ? String(conceptList[0].id) : ""),
       );
-      setTargetQuizId((prev) =>
-        prev || (quizList[0] ? String(quizList[0].id) : "")
+      setTargetQuizId(
+        (prev) => prev || (quizList[0] ? String(quizList[0].id) : ""),
       );
       if (convList.length > 0) {
         setSelectedConvId((prev) => prev ?? convList[0].id);
       }
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : "Failed to load Study Tutor data"
+        err instanceof Error ? err.message : "Failed to load Study Tutor data",
       );
     } finally {
       setLoading(false);
@@ -72,8 +74,7 @@ export default function AITutorPage() {
 
   const hasToken = useStudyData(loadTutorData);
 
-  const activeConv =
-    conversations.find((c) => c.id === selectedConvId) ?? null;
+  const activeConv = conversations.find((c) => c.id === selectedConvId) ?? null;
 
   const thread = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -95,7 +96,7 @@ export default function AITutorPage() {
       setSelectedConvId(created.id);
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : "Failed to start tutoring session"
+        err instanceof Error ? err.message : "Failed to start tutoring session",
       );
     } finally {
       setCreatingConv(false);
@@ -112,7 +113,7 @@ export default function AITutorPage() {
     try {
       const { user_message, ai_message } = await aiTutorApi.sendMessage(
         activeConv.id,
-        prompt.trim()
+        prompt.trim(),
       );
       setPrompt("");
       setConversations((prev) =>
@@ -123,8 +124,8 @@ export default function AITutorPage() {
                 messages: [...c.messages, user_message, ai_message],
                 updated_at: ai_message.created_at,
               }
-            : c
-        )
+            : c,
+        ),
       );
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to send message");
@@ -145,11 +146,11 @@ export default function AITutorPage() {
         prompt: prompt.trim() || undefined,
       });
       setStatusNotice(
-        `Created flashcard #${card.id} ("${card.front}") in your SM-2 queue.`
+        `Created flashcard #${card.id} ("${card.front}") in your SM-2 queue.`,
       );
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : "Failed to generate flashcard"
+        err instanceof Error ? err.message : "Failed to generate flashcard",
       );
     } finally {
       setGeneratingCard(false);
@@ -169,11 +170,11 @@ export default function AITutorPage() {
         prompt: prompt.trim() || undefined,
       });
       setStatusNotice(
-        `Added question #${created.id} ("${created.text}") to quiz #${created.quiz}.`
+        `Added question #${created.id} ("${created.text}") to quiz #${created.quiz}.`,
       );
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : "Failed to generate quiz question"
+        err instanceof Error ? err.message : "Failed to generate quiz question",
       );
     } finally {
       setGeneratingQuestion(false);
@@ -185,14 +186,17 @@ export default function AITutorPage() {
       <header className="flex flex-wrap items-center justify-between gap-4 border-b border-stone-200 pb-4">
         <div>
           <div className="flex flex-wrap items-center gap-2.5">
-            <h1 className="text-2xl font-bold text-stone-900">Study Tutor</h1>
+            <h1 className="text-2xl font-bold text-stone-900">
+              {ui.tr("Study Tutor")}
+            </h1>
             <span className="rounded-full border border-amber-300 bg-amber-50 px-2.5 py-0.5 text-[11px] font-medium text-amber-900">
-              Local Tutor Mode (Rule-Based)
+              {ui.tr("Local Tutor Mode (Rule-Based)")}{" "}
             </span>
           </div>
           <p className="mt-1 text-sm text-stone-600">
-            Structure study prompts in Socratic, Direct, or Practice mode and
-            convert concepts into flashcards or quiz questions.
+            {ui.tr(
+              "Structure study prompts in Socratic, Direct, or Practice mode and convert concepts into flashcards or quiz questions.",
+            )}{" "}
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -200,13 +204,13 @@ export default function AITutorPage() {
             href="/quizzes"
             className="rounded-lg border border-stone-300 bg-white px-3.5 py-2 text-xs font-medium text-stone-800 hover:bg-stone-50"
           >
-            Open Quizzes
+            {ui.tr("Open Quizzes")}{" "}
           </Link>
           <Link
             href="/flashcards"
             className="rounded-lg border border-stone-300 bg-white px-3.5 py-2 text-xs font-medium text-stone-800 hover:bg-stone-50"
           >
-            Open Flashcards
+            {ui.tr("Open Flashcards")}{" "}
           </Link>
         </div>
       </header>
@@ -229,17 +233,19 @@ export default function AITutorPage() {
       {!hasToken ? (
         <div className="rounded-xl border border-stone-200 bg-white p-6 text-sm">
           <p className="mb-3 text-stone-700">
-            Sign in to use the Study Tutor.
+            {ui.tr("Sign in to use the Study Tutor.")}{" "}
           </p>
           <Link
             href="/login"
             className="inline-block rounded-lg bg-[#2F4F3E] px-4 py-2 text-white"
           >
-            Go to Sign In
+            {ui.tr("Go to Sign In")}{" "}
           </Link>
         </div>
       ) : loading ? (
-        <p className="text-sm text-stone-600">Loading tutoring sessions...</p>
+        <p className="text-sm text-stone-600">
+          {ui.tr("Loading tutoring sessions...")}
+        </p>
       ) : (
         <div className="grid gap-6 lg:grid-cols-3">
           <aside className="space-y-6">
@@ -248,34 +254,38 @@ export default function AITutorPage() {
               className="space-y-3 rounded-xl border border-stone-200 bg-white p-4 text-xs"
             >
               <h2 className="text-sm font-semibold text-stone-900">
-                New Tutoring Session
+                {ui.tr("New Tutoring Session")}{" "}
               </h2>
 
               <div>
                 <label className="mb-1 block font-medium text-stone-700">
-                  Mode
+                  {ui.tr("Mode")}{" "}
                 </label>
                 <select
                   value={mode}
                   onChange={(e) => setMode(e.target.value as AITutorMode)}
                   className="w-full rounded-lg border border-stone-300 bg-white px-2.5 py-2"
                 >
-                  <option value="socratic">{MODE_LABELS.socratic}</option>
-                  <option value="direct">{MODE_LABELS.direct}</option>
-                  <option value="practice">{MODE_LABELS.practice}</option>
+                  <option value="socratic">
+                    {ui.tr(MODE_LABELS.socratic)}
+                  </option>
+                  <option value="direct">{ui.tr(MODE_LABELS.direct)}</option>
+                  <option value="practice">
+                    {ui.tr(MODE_LABELS.practice)}
+                  </option>
                 </select>
               </div>
 
               <div>
                 <label className="mb-1 block font-medium text-stone-700">
-                  Concept (Optional)
+                  {ui.tr("Concept (Optional)")}{" "}
                 </label>
                 <select
                   value={conceptId}
                   onChange={(e) => setConceptId(e.target.value)}
                   className="w-full rounded-lg border border-stone-300 bg-white px-2.5 py-2"
                 >
-                  <option value="">General Study Topic</option>
+                  <option value="">{ui.tr("General Study Topic")}</option>
                   {concepts.map((c) => (
                     <option key={c.id} value={c.id}>
                       {c.title}
@@ -289,17 +299,18 @@ export default function AITutorPage() {
                 disabled={creatingConv}
                 className="w-full rounded-lg bg-[#2F4F3E] px-3 py-2 font-medium text-white hover:opacity-90 disabled:opacity-50"
               >
-                {creatingConv ? "Starting..." : "Start Session"}
+                {creatingConv ? ui.tr("Starting...") : ui.tr("Start Session")}
               </button>
             </form>
 
             <section className="space-y-2.5 rounded-xl border border-stone-200 bg-white p-4">
               <h2 className="font-semibold text-stone-900">
-                Sessions ({conversations.length})
+                {ui.tr("Sessions (")}
+                {ui.num(conversations.length)})
               </h2>
               {conversations.length === 0 ? (
                 <p className="text-xs text-stone-500">
-                  No tutoring sessions yet.
+                  {ui.tr("No tutoring sessions yet.")}{" "}
                 </p>
               ) : (
                 <ul className="space-y-2">
@@ -321,8 +332,8 @@ export default function AITutorPage() {
                         >
                           <div className="text-sm">{conv.title}</div>
                           <div className="mt-0.5 text-stone-500">
-                            {MODE_LABELS[conv.mode]} · {conv.messages.length}{" "}
-                            msgs
+                            {ui.tr(MODE_LABELS[conv.mode])} ·{" "}
+                            {ui.num(conv.messages.length)} msgs
                           </div>
                         </button>
                       </li>
@@ -336,7 +347,9 @@ export default function AITutorPage() {
           <section className="chat-panel flex flex-col rounded-xl border border-stone-200 bg-white p-6 lg:col-span-2">
             {!activeConv ? (
               <p className="text-sm text-stone-500">
-                Choose a study mode and start a conversation, or reopen a previous session.
+                {ui.tr(
+                  "Choose a study mode and start a conversation, or reopen a previous session.",
+                )}{" "}
               </p>
             ) : (
               <div className="space-y-5">
@@ -346,7 +359,7 @@ export default function AITutorPage() {
                       {activeConv.title}
                     </h2>
                     <p className="text-xs text-stone-500">
-                      {MODE_LABELS[activeConv.mode]}
+                      {ui.tr(MODE_LABELS[activeConv.mode])}
                       {activeConv.concept_title
                         ? ` · Concept: ${activeConv.concept_title}`
                         : ""}
@@ -361,14 +374,14 @@ export default function AITutorPage() {
                       className="rounded-lg border border-[#2F4F3E] bg-[#2F4F3E]/10 px-3 py-1.5 text-xs font-medium text-[#2F4F3E] hover:bg-[#2F4F3E]/20 disabled:opacity-50"
                     >
                       {generatingCard
-                        ? "Creating Card..."
-                        : "Generate Flashcard"}
+                        ? ui.tr("Creating Card...")
+                        : ui.tr("Generate Flashcard")}
                     </button>
 
                     {quizzes.length > 0 && (
                       <div className="flex items-center gap-1.5">
                         <select
-                          aria-label="Target Quiz"
+                          aria-label={ui.tr("Target Quiz")}
                           value={targetQuizId}
                           onChange={(e) => setTargetQuizId(e.target.value)}
                           className="rounded-lg border border-stone-300 bg-white px-2 py-1.5 text-xs"
@@ -386,15 +399,20 @@ export default function AITutorPage() {
                           className="rounded-lg border border-stone-300 bg-stone-50 px-3 py-1.5 text-xs font-medium text-stone-800 hover:bg-stone-100 disabled:opacity-50"
                         >
                           {generatingQuestion
-                            ? "Adding..."
-                            : "Generate Quiz Question"}
+                            ? ui.tr("Adding...")
+                            : ui.tr("Generate Quiz Question")}
                         </button>
                       </div>
                     )}
                   </div>
                 </div>
 
-                <div ref={thread} role="log" aria-label="Conversation" className="thread">
+                <div
+                  ref={thread}
+                  role="log"
+                  aria-label={ui.tr("Conversation")}
+                  className="thread"
+                >
                   {activeConv.messages.map((msg) => {
                     const isTutor = msg.sender === "ai";
                     return (
@@ -403,26 +421,44 @@ export default function AITutorPage() {
                         className={isTutor ? "bubble" : "bubble mine"}
                       >
                         <div className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-stone-500">
-                          {isTutor ? "Study tutor" : "You"}
+                          {isTutor ? ui.tr("Study tutor") : ui.tr("You")}
                         </div>
-                        <p className="whitespace-pre-line">{msg.content.split(/(\*\*.+?\*\*)/g).map((part, i) =>
-                          i % 2 ? <strong key={i}>{part.slice(2, -2)}</strong> : part)}</p>
+                        <p className="whitespace-pre-line">
+                          {msg.content
+                            .split(/(\*\*.+?\*\*)/g)
+                            .map((part, i) =>
+                              i % 2 ? (
+                                <strong key={i}>{part.slice(2, -2)}</strong>
+                              ) : (
+                                part
+                              ),
+                            )}
+                        </p>
                       </div>
                     );
                   })}
                 </div>
 
                 <div className="starters">
-                  {["Explain this simply", "Give me an example", "Quiz me"].map(text =>
-                    <button key={text} onClick={() => setPrompt(text)}>{text}</button>)}
+                  {["Explain this simply", "Give me an example", "Quiz me"].map(
+                    (text) => (
+                      <button key={text} onClick={() => setPrompt(ui.tr(text))}>
+                        {ui.tr(text)}
+                      </button>
+                    ),
+                  )}
                 </div>
-                <form onSubmit={handleSendPrompt} className="composer flex gap-2">
+                <form
+                  onSubmit={handleSendPrompt}
+                  className="composer flex gap-2"
+                >
                   <input
                     type="text"
                     required
                     value={prompt}
                     onChange={(e) => setPrompt(e.target.value)}
-                    aria-label="Message tutor" placeholder="Ask a question…"
+                    aria-label={ui.tr("Message tutor")}
+                    placeholder={ui.tr("Ask a question…")}
                     className="flex-1 rounded-lg border border-stone-300 px-3.5 py-2 text-sm"
                   />
                   <button
@@ -430,7 +466,7 @@ export default function AITutorPage() {
                     disabled={sending}
                     className="rounded-lg bg-[#2F4F3E] px-4 py-2 text-sm font-medium text-white hover:opacity-90 disabled:opacity-50"
                   >
-                    {sending ? "Sending..." : "Send"}
+                    {sending ? ui.tr("Sending...") : ui.tr("Send")}
                   </button>
                 </form>
               </div>

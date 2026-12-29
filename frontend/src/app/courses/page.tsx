@@ -1,5 +1,5 @@
-
 "use client";
+import { useLanguage } from "@/context/Language";
 import Shelf from "./Shelf";
 
 import { useStudyData } from "@/lib/useStudyData";
@@ -16,6 +16,7 @@ import {
 } from "@/lib/api";
 
 export default function CoursesPage() {
+  const ui = useLanguage();
 
   const [finished, setFinished] = useState<number[]>([]);
   const [courses, setCourses] = useState<CourseDTO[]>([]);
@@ -43,7 +44,7 @@ export default function CoursesPage() {
   const [error, setError] = useState<string | null>(null);
 
   const selectedCourse: CourseDTO | undefined = courses.find(
-    (c) => c.id === selectedCourseId
+    (c) => c.id === selectedCourseId,
   );
 
   const topics: TopicDTO[] = selectedCourse?.topics ?? [];
@@ -62,9 +63,7 @@ export default function CoursesPage() {
       const data = await conceptsApi.list(topicId);
       setConcepts(data);
     } catch (err) {
-      setError(
-        err instanceof Error ? err.message : "Failed to load concepts"
-      );
+      setError(err instanceof Error ? err.message : "Failed to load concepts");
     }
   }, []);
 
@@ -81,10 +80,14 @@ export default function CoursesPage() {
         const data = await coursesApi.list();
         setCourses(data);
         try {
-          const saved = localStorage.getItem("study-topics:" + data[0]?.owner_username);
+          const saved = localStorage.getItem(
+            "study-topics:" + data[0]?.owner_username,
+          );
           const ids = JSON.parse(saved ?? "[]");
           setFinished(Array.isArray(ids) ? ids : []);
-        } catch { setFinished([]); }
+        } catch {
+          setFinished([]);
+        }
 
         if (data.length > 0) {
           const targetCourse =
@@ -93,9 +96,7 @@ export default function CoursesPage() {
           setSelectedCourseId(targetCourse.id);
 
           const targetTopic =
-            targetCourse.topics?.find(
-              (t) => t.id === preferredTopicId
-            ) ??
+            targetCourse.topics?.find((t) => t.id === preferredTopicId) ??
             targetCourse.topics?.[0] ??
             null;
 
@@ -110,13 +111,13 @@ export default function CoursesPage() {
         }
       } catch (err) {
         setError(
-          err instanceof Error ? err.message : "Failed to load learning spaces"
+          err instanceof Error ? err.message : "Failed to load learning spaces",
         );
       } finally {
         setLoading(false);
       }
     },
-    [loadConceptsForTopic]
+    [loadConceptsForTopic],
   );
 
   // ==============================
@@ -170,7 +171,7 @@ export default function CoursesPage() {
       await loadCourses(created.id);
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : "Failed to create learning space"
+        err instanceof Error ? err.message : "Failed to create learning space",
       );
     } finally {
       setCreatingCourse(false);
@@ -201,9 +202,7 @@ export default function CoursesPage() {
 
       await loadCourses(selectedCourseId, created.id);
     } catch (err) {
-      setError(
-        err instanceof Error ? err.message : "Failed to create topic"
-      );
+      setError(err instanceof Error ? err.message : "Failed to create topic");
     } finally {
       setCreatingTopic(false);
     }
@@ -235,9 +234,7 @@ export default function CoursesPage() {
 
       await loadConceptsForTopic(selectedTopicId);
     } catch (err) {
-      setError(
-        err instanceof Error ? err.message : "Failed to create concept"
-      );
+      setError(err instanceof Error ? err.message : "Failed to create concept");
     } finally {
       setCreatingConcept(false);
     }
@@ -249,7 +246,9 @@ export default function CoursesPage() {
 
   async function handleDeleteCourse(courseId: number) {
     const confirmed = window.confirm(
-      "Delete this space and all its documents, notes, topics and related cards permanently?"
+      ui.tr(
+        "Delete this space and all its documents, notes, topics and related cards permanently?",
+      ),
     );
 
     if (!confirmed) return;
@@ -264,12 +263,12 @@ export default function CoursesPage() {
       } else {
         await loadCourses(
           selectedCourseId ?? undefined,
-          selectedTopicId ?? undefined
+          selectedTopicId ?? undefined,
         );
       }
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : "Failed to delete learning space"
+        err instanceof Error ? err.message : "Failed to delete learning space",
       );
     }
   }
@@ -282,7 +281,7 @@ export default function CoursesPage() {
     if (!selectedCourseId) return;
 
     const confirmed = window.confirm(
-      "Are you sure you want to delete this topic?"
+      ui.tr("Are you sure you want to delete this topic?"),
     );
 
     if (!confirmed) return;
@@ -296,12 +295,10 @@ export default function CoursesPage() {
         selectedCourseId,
         topicId === selectedTopicId
           ? undefined
-          : selectedTopicId ?? undefined
+          : (selectedTopicId ?? undefined),
       );
     } catch (err) {
-      setError(
-        err instanceof Error ? err.message : "Failed to delete topic"
-      );
+      setError(err instanceof Error ? err.message : "Failed to delete topic");
     }
   }
 
@@ -311,7 +308,7 @@ export default function CoursesPage() {
 
   async function handleDeleteConcept(conceptId: number) {
     const confirmed = window.confirm(
-      "Are you sure you want to delete this concept?"
+      ui.tr("Are you sure you want to delete this concept?"),
     );
 
     if (!confirmed) return;
@@ -321,13 +318,9 @@ export default function CoursesPage() {
     try {
       await conceptsApi.remove(conceptId);
 
-      setConcepts((prev) =>
-        prev.filter((concept) => concept.id !== conceptId)
-      );
+      setConcepts((prev) => prev.filter((concept) => concept.id !== conceptId));
     } catch (err) {
-      setError(
-        err instanceof Error ? err.message : "Failed to delete concept"
-      );
+      setError(err instanceof Error ? err.message : "Failed to delete concept");
     }
   }
 
@@ -337,20 +330,16 @@ export default function CoursesPage() {
 
   return (
     <main className="mx-auto max-w-6xl space-y-6 p-6">
-
       {/* Header */}
 
       <header className="flex flex-wrap items-center justify-between gap-4 border-b border-stone-200 pb-4">
         <div>
-          <h1 className="text-2xl font-bold">
-            Library
-          </h1>
+          <h1 className="text-2xl font-bold">{ui.tr("Library")} </h1>
 
           <p className="text-sm text-stone-600">
-            Keep your reading, notes and ideas together.
+            {ui.tr("Keep your reading, notes and ideas together.")}{" "}
           </p>
         </div>
-
       </header>
 
       {/* Error Message */}
@@ -367,317 +356,362 @@ export default function CoursesPage() {
       {/* Login */}
 
       {!hasToken ? (
-        <Link className="account-action" href="/login">Sign in to open your library</Link>
+        <Link className="account-action" href="/login">
+          {ui.tr("Sign in to open your library")}
+        </Link>
       ) : loading ? (
         <p className="text-sm text-stone-600">
-          Loading learning spaces...
+          {ui.tr("Loading learning spaces...")}{" "}
         </p>
       ) : (
         <>
-        {courses.length > 0 ? <Shelf courses={courses} initial={selectedCourseId ?? courses[0].id} /> : <p>Create your first learning space below to start adding documents and notes.</p>}
-        <h2 className="text-xl font-semibold">Organize learning spaces</h2>
-        <div className="grid gap-6 md:grid-cols-3">
-
-          {/* =================================
+          {courses.length > 0 ? (
+            <Shelf
+              courses={courses}
+              initial={selectedCourseId ?? courses[0].id}
+            />
+          ) : (
+            <p>
+              {ui.tr(
+                "Create your first learning space below to start adding documents and notes.",
+              )}
+            </p>
+          )}
+          <h2 className="text-xl font-semibold">
+            {ui.tr("Organize learning spaces")}
+          </h2>
+          <div className="grid gap-6 md:grid-cols-3">
+            {/* =================================
               Column 1: Courses
           ================================= */}
 
-          <section className="space-y-4 rounded-xl border border-stone-200 bg-white p-4">
+            <section className="space-y-4 rounded-xl border border-stone-200 bg-white p-4">
+              <h2 className="font-semibold">
+                {ui.tr("Learning spaces (")}
+                {ui.num(courses.length)})
+              </h2>
 
-            <h2 className="font-semibold">
-              Learning spaces ({courses.length})
-            </h2>
+              {/* Create Course Form */}
 
-            {/* Create Course Form */}
-
-            <form
-              onSubmit={handleCreateCourse}
-              className="space-y-2 rounded-lg border border-stone-200 bg-[#FAF7F2] p-3 text-sm"
-            >
-              <div className="font-medium text-stone-800">
-                New learning space
-              </div>
-
-              <input
-                type="text"
-                required
-                placeholder="Name (e.g., Italian or Photography)"
-                value={courseTitle}
-                onChange={(e) => setCourseTitle(e.target.value)}
-                className="w-full rounded border border-stone-300 bg-white px-2.5 py-1.5"
-              />
-
-              <input
-                type="text"
-                placeholder="Short description (optional)"
-                value={courseDescription}
-                onChange={(e) => setCourseDescription(e.target.value)}
-                className="w-full rounded border border-stone-300 bg-white px-2.5 py-1.5"
-              />
-
-              <button
-                type="submit"
-                disabled={creatingCourse}
-                className="rounded bg-[#2F4F3E] px-3 py-1.5 text-xs font-medium text-white disabled:opacity-50"
+              <form
+                onSubmit={handleCreateCourse}
+                className="space-y-2 rounded-lg border border-stone-200 bg-[#FAF7F2] p-3 text-sm"
               >
-                {creatingCourse ? "Creating..." : "Create space"}
-              </button>
-            </form>
+                <div className="font-medium text-stone-800">
+                  {ui.tr("New learning space")}{" "}
+                </div>
 
-            {/* Courses List */}
+                <input
+                  type="text"
+                  required
+                  placeholder={ui.tr("Name (e.g., Italian or Photography)")}
+                  value={courseTitle}
+                  onChange={(e) => setCourseTitle(e.target.value)}
+                  className="w-full rounded border border-stone-300 bg-white px-2.5 py-1.5"
+                />
 
-            {courses.length === 0 ? (
-              <p className="text-sm text-stone-500">
-                Create your first learning space above.
-              </p>
-            ) : (
-              <ul className="space-y-2">
-                {courses.map((course) => {
-                  const active = course.id === selectedCourseId;
-                  const done = course.topics.filter(t => finished.includes(t.id)).length;
+                <input
+                  type="text"
+                  placeholder={ui.tr("Short description (optional)")}
+                  value={courseDescription}
+                  onChange={(e) => setCourseDescription(e.target.value)}
+                  className="w-full rounded border border-stone-300 bg-white px-2.5 py-1.5"
+                />
 
-                  return (
-                    <li
-                      key={course.id}
-                      className="notebook" data-active={active}
-                    >
-                      <button
-                        type="button"
-                        onClick={() => handleSelectCourse(course)}
-                        className="flex-1 text-left"
+                <button
+                  type="submit"
+                  disabled={creatingCourse}
+                  className="rounded bg-[#2F4F3E] px-3 py-1.5 text-xs font-medium text-white disabled:opacity-50"
+                >
+                  {creatingCourse
+                    ? ui.tr("Creating...")
+                    : ui.tr("Create space")}
+                </button>
+              </form>
+
+              {/* Courses List */}
+
+              {courses.length === 0 ? (
+                <p className="text-sm text-stone-500">
+                  {ui.tr("Create your first learning space above.")}{" "}
+                </p>
+              ) : (
+                <ul className="space-y-2">
+                  {courses.map((course) => {
+                    const active = course.id === selectedCourseId;
+                    const done = course.topics.filter((t) =>
+                      finished.includes(t.id),
+                    ).length;
+
+                    return (
+                      <li
+                        key={course.id}
+                        className="notebook"
+                        data-active={active}
                       >
-                        <strong>{course.title}</strong>
+                        <button
+                          type="button"
+                          onClick={() => handleSelectCourse(course)}
+                          className="flex-1 text-left"
+                        >
+                          <strong>{course.title}</strong>
 
-                        <div className="text-xs text-stone-500">
-                          {done} of {course.topics.length} topics complete
-                          <progress aria-label={course.title} max={course.topics.length || 1} value={done}/>
-                        </div>
-                      </button>
+                          <div className="text-xs text-stone-500">
+                            {ui.num(done)} {ui.tr("of")}{" "}
+                            {ui.num(course.topics.length)}{" "}
+                            {ui.tr("topics complete")}{" "}
+                            <progress
+                              aria-label={course.title}
+                              max={course.topics.length || 1}
+                              value={done}
+                            />
+                          </div>
+                        </button>
 
-                      <button
-                        type="button"
-                        onClick={() => handleDeleteCourse(course.id)}
-                        aria-label={`Delete ${course.title}`}
-                        className="rounded border border-stone-300 px-2 py-0.5 text-xs text-red-700 hover:bg-red-50"
-                      >
-                        Delete
-                      </button>
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
-          </section>
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteCourse(course.id)}
+                          aria-label={`Delete ${course.title}`}
+                          className="rounded border border-stone-300 px-2 py-0.5 text-xs text-red-700 hover:bg-red-50"
+                        >
+                          {ui.tr("Delete")}{" "}
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </section>
 
-          {/* =================================
+            {/* =================================
               Column 2: Topics
           ================================= */}
 
-          <section className="space-y-4 rounded-xl border border-stone-200 bg-white p-4">
+            <section className="space-y-4 rounded-xl border border-stone-200 bg-white p-4">
+              <h2 className="font-semibold">
+                {ui.tr("Topics (")}
+                {ui.num(topics.length)})
+              </h2>
 
-            <h2 className="font-semibold">
-              Topics ({topics.length})
-            </h2>
+              {/* Create Topic Form */}
 
-            {/* Create Topic Form */}
-
-            {selectedCourseId && (
-              <form
-                onSubmit={handleCreateTopic}
-                className="space-y-2 rounded-lg border border-stone-200 bg-[#FAF7F2] p-3 text-sm"
-              >
-                <div className="font-medium text-stone-800">
-                  New Topic
-                </div>
-
-                <input
-                  type="text"
-                  required
-                  placeholder="Topic title (e.g., Concurrency)"
-                  value={topicTitle}
-                  onChange={(e) => setTopicTitle(e.target.value)}
-                  className="w-full rounded border border-stone-300 bg-white px-2.5 py-1.5"
-                />
-
-                <input
-                  type="text"
-                  placeholder="Description (optional)"
-                  value={topicDescription}
-                  onChange={(e) => setTopicDescription(e.target.value)}
-                  className="w-full rounded border border-stone-300 bg-white px-2.5 py-1.5"
-                />
-
-                <button
-                  type="submit"
-                  disabled={creatingTopic}
-                  className="rounded bg-[#2F4F3E] px-3 py-1.5 text-xs font-medium text-white disabled:opacity-50"
+              {selectedCourseId && (
+                <form
+                  onSubmit={handleCreateTopic}
+                  className="space-y-2 rounded-lg border border-stone-200 bg-[#FAF7F2] p-3 text-sm"
                 >
-                  {creatingTopic ? "Adding..." : "Add Topic"}
-                </button>
-              </form>
-            )}
+                  <div className="font-medium text-stone-800">
+                    {ui.tr("New Topic")}{" "}
+                  </div>
 
-            {/* Topics List */}
+                  <input
+                    type="text"
+                    required
+                    placeholder={ui.tr("Topic title (e.g., Concurrency)")}
+                    value={topicTitle}
+                    onChange={(e) => setTopicTitle(e.target.value)}
+                    className="w-full rounded border border-stone-300 bg-white px-2.5 py-1.5"
+                  />
 
-            {!selectedCourseId ? (
-              <p className="text-sm text-stone-500">
-                Select or create a learning space first.
-              </p>
-            ) : topics.length === 0 ? (
-              <p className="text-sm text-stone-500">
-                No topics in this learning space yet.
-              </p>
-            ) : (
-              <ul className="space-y-2">
-                <li className="text-xs text-stone-500">Check off completed topics. Progress is saved on this device.</li>
-                {topics.map((topic) => {
-                  const active = topic.id === selectedTopicId;
+                  <input
+                    type="text"
+                    placeholder={ui.tr("Description (optional)")}
+                    value={topicDescription}
+                    onChange={(e) => setTopicDescription(e.target.value)}
+                    className="w-full rounded border border-stone-300 bg-white px-2.5 py-1.5"
+                  />
 
-                  return (
-                    <li
-                      key={topic.id}
-                      className={`flex items-center justify-between gap-2 rounded-lg border p-3 text-sm transition ${
-                        active
-                          ? "border-[#2F4F3E] bg-[#2F4F3E]/10 font-medium"
-                          : "border-stone-200 hover:bg-stone-50"
-                      }`}
-                    >
-                      <input type="checkbox" className="size-5 shrink-0" aria-label={`Complete ${topic.title}`}
-                        checked={finished.includes(topic.id)} onChange={event => {
-                          const next = event.target.checked ? [...finished, topic.id] : finished.filter(id => id !== topic.id);
-                          setFinished(next);
-                          try { localStorage.setItem("study-topics:" + selectedCourse?.owner_username, JSON.stringify(next)); }
-                          catch { setError("Progress could not be saved in this browser."); }
-                        }}/>
-                      <button
-                        type="button"
-                        onClick={() => handleSelectTopic(topic.id)}
-                        className="flex-1 text-left"
+                  <button
+                    type="submit"
+                    disabled={creatingTopic}
+                    className="rounded bg-[#2F4F3E] px-3 py-1.5 text-xs font-medium text-white disabled:opacity-50"
+                  >
+                    {creatingTopic ? ui.tr("Adding...") : ui.tr("Add Topic")}
+                  </button>
+                </form>
+              )}
+
+              {/* Topics List */}
+
+              {!selectedCourseId ? (
+                <p className="text-sm text-stone-500">
+                  {ui.tr("Select or create a learning space first.")}{" "}
+                </p>
+              ) : topics.length === 0 ? (
+                <p className="text-sm text-stone-500">
+                  {ui.tr("No topics in this learning space yet.")}{" "}
+                </p>
+              ) : (
+                <ul className="space-y-2">
+                  <li className="text-xs text-stone-500">
+                    {ui.tr(
+                      "Check off completed topics. Progress is saved on this device.",
+                    )}
+                  </li>
+                  {topics.map((topic) => {
+                    const active = topic.id === selectedTopicId;
+
+                    return (
+                      <li
+                        key={topic.id}
+                        className={`flex items-center justify-between gap-2 rounded-lg border p-3 text-sm transition ${
+                          active
+                            ? "border-[#2F4F3E] bg-[#2F4F3E]/10 font-medium"
+                            : "border-stone-200 hover:bg-stone-50"
+                        }`}
                       >
-                        {topic.title}
-                      </button>
+                        <input
+                          type="checkbox"
+                          className="size-5 shrink-0"
+                          aria-label={`Complete ${topic.title}`}
+                          checked={finished.includes(topic.id)}
+                          onChange={(event) => {
+                            const next = event.target.checked
+                              ? [...finished, topic.id]
+                              : finished.filter((id) => id !== topic.id);
+                            setFinished(next);
+                            try {
+                              localStorage.setItem(
+                                "study-topics:" +
+                                  selectedCourse?.owner_username,
+                                JSON.stringify(next),
+                              );
+                            } catch {
+                              setError(
+                                "Progress could not be saved in this browser.",
+                              );
+                            }
+                          }}
+                        />
+                        <button
+                          type="button"
+                          onClick={() => handleSelectTopic(topic.id)}
+                          className="flex-1 text-left"
+                        >
+                          {topic.title}
+                        </button>
 
-                      <button
-                        type="button"
-                        onClick={() => handleDeleteTopic(topic.id)}
-                        aria-label={`Delete ${topic.title}`}
-                        className="rounded border border-stone-300 px-2 py-0.5 text-xs text-red-700 hover:bg-red-50"
-                      >
-                        Delete
-                      </button>
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
-          </section>
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteTopic(topic.id)}
+                          aria-label={`Delete ${topic.title}`}
+                          className="rounded border border-stone-300 px-2 py-0.5 text-xs text-red-700 hover:bg-red-50"
+                        >
+                          {ui.tr("Delete")}{" "}
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </section>
 
-          {/* =================================
+            {/* =================================
               Column 3: Concepts
           ================================= */}
 
-          <section className="space-y-4 rounded-xl border border-stone-200 bg-white p-4">
+            <section className="space-y-4 rounded-xl border border-stone-200 bg-white p-4">
+              <h2 className="font-semibold">
+                {ui.tr("Concepts (")}
+                {ui.num(concepts.length)})
+              </h2>
 
-            <h2 className="font-semibold">
-              Concepts ({concepts.length})
-            </h2>
+              {/* Create Concept Form */}
 
-            {/* Create Concept Form */}
-
-            {selectedTopicId && (
-              <form
-                onSubmit={handleCreateConcept}
-                className="space-y-2 rounded-lg border border-stone-200 bg-[#FAF7F2] p-3 text-sm"
-              >
-                <div className="font-medium text-stone-800">
-                  Add Concept
-                </div>
-
-                <input
-                  type="text"
-                  required
-                  placeholder="Concept title"
-                  value={newTitle}
-                  onChange={(e) => setNewTitle(e.target.value)}
-                  className="w-full rounded border border-stone-300 bg-white px-2.5 py-1.5"
-                />
-
-                <textarea
-                  required
-                  rows={2}
-                  placeholder="Core definition"
-                  value={newDefinition}
-                  onChange={(e) => setNewDefinition(e.target.value)}
-                  className="w-full rounded border border-stone-300 bg-white px-2.5 py-1.5"
-                />
-
-                <input
-                  type="text"
-                  placeholder="Initial note (optional)"
-                  value={newNote}
-                  onChange={(e) => setNewNote(e.target.value)}
-                  className="w-full rounded border border-stone-300 bg-white px-2.5 py-1.5"
-                />
-
-                <button
-                  type="submit"
-                  disabled={creatingConcept}
-                  className="rounded bg-[#2F4F3E] px-3 py-1.5 text-xs font-medium text-white disabled:opacity-50"
+              {selectedTopicId && (
+                <form
+                  onSubmit={handleCreateConcept}
+                  className="space-y-2 rounded-lg border border-stone-200 bg-[#FAF7F2] p-3 text-sm"
                 >
-                  {creatingConcept ? "Saving..." : "Save Concept"}
-                </button>
-              </form>
-            )}
+                  <div className="font-medium text-stone-800">
+                    {ui.tr("Add Concept")}{" "}
+                  </div>
 
-            {/* Concepts List */}
+                  <input
+                    type="text"
+                    required
+                    placeholder={ui.tr("Concept title")}
+                    value={newTitle}
+                    onChange={(e) => setNewTitle(e.target.value)}
+                    className="w-full rounded border border-stone-300 bg-white px-2.5 py-1.5"
+                  />
 
-            {!selectedTopicId ? (
-              <p className="text-sm text-stone-500">
-                Select or create a topic first.
-              </p>
-            ) : concepts.length === 0 ? (
-              <p className="text-sm text-stone-500">
-                No concepts found for this topic yet.
-              </p>
-            ) : (
-              <ul className="space-y-3">
-                {concepts.map((concept) => (
-                  <li
-                    key={concept.id}
-                    className="rounded-lg border border-stone-200 p-3 text-sm"
+                  <textarea
+                    required
+                    rows={2}
+                    placeholder={ui.tr("Core definition")}
+                    value={newDefinition}
+                    onChange={(e) => setNewDefinition(e.target.value)}
+                    className="w-full rounded border border-stone-300 bg-white px-2.5 py-1.5"
+                  />
+
+                  <input
+                    type="text"
+                    placeholder={ui.tr("Initial note (optional)")}
+                    value={newNote}
+                    onChange={(e) => setNewNote(e.target.value)}
+                    className="w-full rounded border border-stone-300 bg-white px-2.5 py-1.5"
+                  />
+
+                  <button
+                    type="submit"
+                    disabled={creatingConcept}
+                    className="rounded bg-[#2F4F3E] px-3 py-1.5 text-xs font-medium text-white disabled:opacity-50"
                   >
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="font-medium">
-                        {concept.title}
+                    {creatingConcept
+                      ? ui.tr("Saving...")
+                      : ui.tr("Save Concept")}
+                  </button>
+                </form>
+              )}
+
+              {/* Concepts List */}
+
+              {!selectedTopicId ? (
+                <p className="text-sm text-stone-500">
+                  {ui.tr("Select or create a topic first.")}{" "}
+                </p>
+              ) : concepts.length === 0 ? (
+                <p className="text-sm text-stone-500">
+                  {ui.tr("No concepts found for this topic yet.")}{" "}
+                </p>
+              ) : (
+                <ul className="space-y-3">
+                  {concepts.map((concept) => (
+                    <li
+                      key={concept.id}
+                      className="rounded-lg border border-stone-200 p-3 text-sm"
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="font-medium">{concept.title}</div>
+
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteConcept(concept.id)}
+                          aria-label={`Delete ${concept.title}`}
+                          className="rounded border border-stone-300 px-2 py-0.5 text-xs text-red-700 hover:bg-red-50"
+                        >
+                          {ui.tr("Delete")}{" "}
+                        </button>
                       </div>
 
-                      <button
-                        type="button"
-                        onClick={() => handleDeleteConcept(concept.id)}
-                        aria-label={`Delete ${concept.title}`}
-                        className="rounded border border-stone-300 px-2 py-0.5 text-xs text-red-700 hover:bg-red-50"
-                      >
-                        Delete
-                      </button>
-                    </div>
+                      <p className="mt-1 text-stone-600">
+                        {concept.definition}
+                      </p>
 
-                    <p className="mt-1 text-stone-600">
-                      {concept.definition}
-                    </p>
-
-                    {concept.notes && concept.notes.length > 0 && (
-                      <ul className="mt-2 list-disc pl-4 text-xs text-stone-500">
-                        {concept.notes.map((note, idx) => (
-                          <li key={idx}>{note}</li>
-                        ))}
-                      </ul>
-                    )}
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
-        </div>
+                      {concept.notes && concept.notes.length > 0 && (
+                        <ul className="mt-2 list-disc pl-4 text-xs text-stone-500">
+                          {concept.notes.map((note, idx) => (
+                            <li key={idx}>{note}</li>
+                          ))}
+                        </ul>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+          </div>
         </>
       )}
     </main>

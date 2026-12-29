@@ -49,11 +49,16 @@ export function move(key: string, days: number) {
   date.setUTCDate(date.getUTCDate() + days);
   return iso(date);
 }
-export function range(anchor: string, period: Period, offset = 0) {
+export function range(
+  anchor: string,
+  period: Period,
+  offset = 0,
+  firstDay = 0,
+) {
   const date = dateOf(anchor);
   if (period === "Week")
     date.setUTCDate(
-      date.getUTCDate() - ((date.getUTCDay() + 6) % 7) + 7 * offset,
+      date.getUTCDate() - ((date.getUTCDay() + 6 - firstDay) % 7) + 7 * offset,
     );
   if (period === "Month") date.setUTCMonth(date.getUTCMonth() + offset, 1);
   if (period === "Day") date.setUTCDate(date.getUTCDate() + offset);

@@ -1,5 +1,5 @@
-
 "use client";
+import { useLanguage } from "@/context/Language";
 
 import React, { useEffect, useMemo, useState } from "react";
 import { useFocusTimer } from "@/context/FocusTimerContext";
@@ -34,6 +34,7 @@ function getLast7DaysKeys(): DayKey[] {
 }
 
 export function FocusSidebar() {
+  const ui = useLanguage();
   const { todayStats, statsByDate } = useFocusTimer();
 
   const { sanctuaryTheme, todos, addTodo, toggleTodo, deleteTodo } =
@@ -69,12 +70,12 @@ export function FocusSidebar() {
 
   const weeklyMinutes = useMemo(
     () => weeklySeries.reduce((acc, item) => acc + item.minutes, 0),
-    [weeklySeries]
+    [weeklySeries],
   );
 
   const maxMinutes = useMemo(
     () => Math.max(25, ...weeklySeries.map((day) => day.minutes)),
-    [weeklySeries]
+    [weeklySeries],
   );
 
   const handleAddTask = (e: React.FormEvent) => {
@@ -96,7 +97,9 @@ export function FocusSidebar() {
             : "border-[#e3dccb] bg-[#fffdf8] text-stone-900"
         }`}
       >
-        <h2 className="font-serif text-lg font-semibold">Study Rhythm</h2>
+        <h2 className="font-serif text-lg font-semibold">
+          {ui.tr("Study Rhythm")}
+        </h2>
 
         <div className="mt-4 grid grid-cols-2 gap-3">
           <div
@@ -107,11 +110,11 @@ export function FocusSidebar() {
             }`}
           >
             <p className="text-[11px] font-semibold uppercase tracking-wider opacity-70">
-              Today&apos;s Focus
+              {ui.tr("Today's Focus")}{" "}
             </p>
 
             <p className="mt-1 font-mono text-2xl font-bold text-emerald-700 dark:text-emerald-400">
-              {todayStats.focusMinutes}m
+              {ui.num(todayStats.focusMinutes)}m
             </p>
           </div>
 
@@ -123,7 +126,7 @@ export function FocusSidebar() {
             }`}
           >
             <p className="text-[11px] font-semibold uppercase tracking-wider opacity-70">
-              Sessions Today
+              {ui.tr("Sessions Today")}{" "}
             </p>
 
             <p className="mt-1 font-mono text-2xl font-bold">
@@ -134,24 +137,25 @@ export function FocusSidebar() {
 
         <div className="mt-5">
           <div className="flex items-center justify-between text-xs">
-            <span className="font-medium opacity-75">Last 7 Days</span>
+            <span className="font-medium opacity-75">
+              {ui.tr("Last 7 Days")}
+            </span>
 
             <span className="font-mono font-semibold">
-              {weeklyMinutes}m total
+              {ui.num(weeklyMinutes)}
+              {ui.tr("m total")}{" "}
             </span>
           </div>
 
           <div className="mt-3 grid h-28 grid-cols-7 items-end gap-2 pt-2">
             {weeklySeries.map((day) => {
-              const heightPct = Math.round(
-                (day.minutes / maxMinutes) * 100
-              );
+              const heightPct = Math.round((day.minutes / maxMinutes) * 100);
 
               return (
                 <div
                   key={day.key}
                   className="flex h-full flex-col items-center justify-end gap-1.5"
-                  title={`${day.label}: ${day.minutes}m (${day.sessions} sessions)`}
+                  title={`${ui.day(day.key, { weekday: "narrow" })}: ${day.minutes}m (${day.sessions} sessions)`}
                 >
                   <div className="flex w-full flex-1 items-end justify-center">
                     <div
@@ -166,7 +170,7 @@ export function FocusSidebar() {
                   </div>
 
                   <span className="text-[11px] opacity-70">
-                    {day.label}
+                    {ui.day(day.key, { weekday: "narrow" })}
                   </span>
                 </div>
               );
@@ -184,11 +188,11 @@ export function FocusSidebar() {
         }`}
       >
         <h2 className="font-serif text-lg font-semibold">
-          Session Intentions
+          {ui.tr("Session Intentions")}{" "}
         </h2>
 
         <p className="mt-0.5 text-xs opacity-70">
-          Keep your active study tasks visible and focused.
+          {ui.tr("Keep your active study tasks visible and focused.")}{" "}
         </p>
 
         <form onSubmit={handleAddTask} className="mt-4 flex gap-2">
@@ -196,7 +200,7 @@ export function FocusSidebar() {
             type="text"
             value={newTask}
             onChange={(e) => setNewTask(e.target.value)}
-            placeholder="Add a focus task..."
+            placeholder={ui.tr("Add a focus task...")}
             className={`min-w-0 flex-1 rounded-xl border px-3 py-2 text-xs outline-none ${
               isDark
                 ? "border-stone-700 bg-stone-950 text-stone-100 placeholder:text-stone-500"
@@ -208,14 +212,14 @@ export function FocusSidebar() {
             type="submit"
             className="rounded-xl bg-emerald-700 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-emerald-800"
           >
-            Add
+            {ui.tr("Add")}{" "}
           </button>
         </form>
 
         <ul className="mt-4 space-y-2">
           {todos.length === 0 ? (
             <li className="py-4 text-center text-xs opacity-60">
-              No tasks yet. Add one small step to begin.
+              {ui.tr("No tasks yet. Add one small step to begin.")}{" "}
             </li>
           ) : (
             todos.map((todo) => (

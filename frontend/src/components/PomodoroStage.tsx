@@ -1,4 +1,5 @@
 "use client";
+import { useLanguage } from "@/context/Language";
 
 import Image from "next/image";
 
@@ -12,7 +13,7 @@ function formatClock(ms: number): string {
   const seconds = totalSeconds % 60;
   return `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(
     2,
-    "0"
+    "0",
   )}`;
 }
 
@@ -32,9 +33,11 @@ const MODE_META: Record<TimerMode, { label: string; hint: string }> = {
 };
 
 export function PomodoroStage() {
+  const ui = useLanguage();
   const {
     mode,
-    durations, planned,
+    durations,
+    planned,
     status,
     remainingMs,
     todayStats,
@@ -95,7 +98,7 @@ export function PomodoroStage() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div
           role="tablist"
-          aria-label="Timer Modes"
+          aria-label={ui.tr("Timer Modes")}
           className={`inline-flex rounded-2xl p-1 ${
             isDark ? "bg-stone-950" : "bg-[#f3ede0]"
           }`}
@@ -113,11 +116,11 @@ export function PomodoroStage() {
                   active
                     ? "bg-emerald-700 text-white shadow-sm"
                     : isDark
-                    ? "text-stone-400 hover:text-stone-100"
-                    : "text-stone-600 hover:text-stone-900"
+                      ? "text-stone-400 hover:text-stone-100"
+                      : "text-stone-600 hover:text-stone-900"
                 }`}
               >
-                {MODE_META[m].label}
+                {ui.tr(MODE_META[m].label)}
               </button>
             );
           })}
@@ -132,7 +135,7 @@ export function PomodoroStage() {
               : "border-[#dfd6c3] bg-[#f7f2e7] text-stone-800 hover:bg-[#efe8d8]"
           }`}
         >
-          {showSettings ? "Close Durations" : "Customize Minutes"}
+          {showSettings ? ui.tr("Close Durations") : ui.tr("Customize Minutes")}
         </button>
       </div>
 
@@ -147,10 +150,14 @@ export function PomodoroStage() {
           }`}
         >
           <div>
-            <label className="block text-xs font-semibold opacity-80">
-              Focus (min)
+            <label
+              htmlFor="timer0"
+              className="block text-xs font-semibold opacity-80"
+            >
+              {ui.tr("Focus (min)")}{" "}
             </label>
             <input
+              id="timer0"
               type="number"
               min={1}
               max={180}
@@ -164,10 +171,14 @@ export function PomodoroStage() {
             />
           </div>
           <div>
-            <label className="block text-xs font-semibold opacity-80">
-              Short Break (min)
+            <label
+              htmlFor="timer1"
+              className="block text-xs font-semibold opacity-80"
+            >
+              {ui.tr("Short Break (min)")}{" "}
             </label>
             <input
+              id="timer1"
               type="number"
               min={1}
               max={180}
@@ -181,10 +192,14 @@ export function PomodoroStage() {
             />
           </div>
           <div>
-            <label className="block text-xs font-semibold opacity-80">
-              Long Break (min)
+            <label
+              htmlFor="timer2"
+              className="block text-xs font-semibold opacity-80"
+            >
+              {ui.tr("Long Break (min)")}{" "}
             </label>
             <input
+              id="timer2"
               type="number"
               min={1}
               max={180}
@@ -201,7 +216,7 @@ export function PomodoroStage() {
             type="submit"
             className="rounded-xl bg-emerald-700 px-4 py-2 text-sm font-semibold text-white transition hover:bg-emerald-800"
           >
-            Save Minutes
+            {ui.tr("Save Minutes")}{" "}
           </button>
         </form>
       )}
@@ -210,11 +225,11 @@ export function PomodoroStage() {
       <div className="mt-8 grid grid-cols-1 items-center gap-8 lg:grid-cols-12">
         <div className="flex flex-col items-center text-center lg:col-span-7">
           <p className="text-xs font-semibold uppercase tracking-widest text-amber-700 dark:text-amber-400">
-            {planned?.title ?? MODE_META[mode].hint}
+            {planned?.title ?? ui.tr(MODE_META[mode].hint)}
           </p>
 
           <div className="mt-4 font-mono text-6xl sm:text-7xl font-bold tracking-tight">
-            {formatClock(remainingMs)}
+            {ui.num(formatClock(remainingMs))}
           </div>
 
           {/* Progress Bar */}
@@ -237,7 +252,7 @@ export function PomodoroStage() {
                 onClick={pause}
                 className="rounded-2xl bg-amber-600 px-8 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-amber-700"
               >
-                Pause Session
+                {ui.tr("Pause Session")}{" "}
               </button>
             ) : (
               <button
@@ -245,7 +260,9 @@ export function PomodoroStage() {
                 onClick={start}
                 className="rounded-2xl bg-emerald-700 px-8 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-800"
               >
-                {status === "paused" ? "Resume Session" : "Start Focus"}
+                {status === "paused"
+                  ? ui.tr("Resume Session")
+                  : ui.tr("Start Focus")}
               </button>
             )}
 
@@ -258,17 +275,20 @@ export function PomodoroStage() {
                   : "border-[#dfd6c3] bg-[#f7f2e7] text-stone-800 hover:bg-[#efe8d8]"
               }`}
             >
-              Reset
+              {ui.tr("Reset")}{" "}
             </button>
           </div>
 
           <p className="mt-5 text-xs opacity-75">
-            Completed today:{" "}
+            {ui.tr("Completed today:")}{" "}
             <strong className="font-semibold">
               {todayStats.completedSessions}
             </strong>{" "}
-            sessions ({todayStats.focusMinutes} focus mins) · Timer stays live
-            when you leave this page.
+            {ui.tr("sessions (")}
+            {ui.num(todayStats.focusMinutes)}{" "}
+            {ui.tr(
+              "focus mins) · Timer stays live when you leave this page.",
+            )}{" "}
           </p>
         </div>
 
@@ -282,23 +302,36 @@ export function PomodoroStage() {
                   : "border-[#e6decb] bg-[#f9f5ec]"
               }`}
             >
-              <Image unoptimized width={800} height={500}
+              <Image
+                unoptimized
+                width={800}
+                height={500}
                 src={selectedImage.imageUrl}
-                alt={selectedImage.title}
+                alt={
+                  selectedImage.isCustom
+                    ? selectedImage.title
+                    : ui.tr(selectedImage.title)
+                }
                 className="aspect-[16/10] w-full object-cover"
               />
               <div className="p-4">
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-[11px] font-semibold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
-                    {selectedImage.category}
+                    {ui.tr(selectedImage.category)}
                   </span>
-                  <span className="text-[11px] opacity-60">Active Visual</span>
+                  <span className="text-[11px] opacity-60">
+                    {ui.tr("Active Visual")}
+                  </span>
                 </div>
                 <h2 className="mt-1 font-serif text-base font-semibold">
-                  {selectedImage.title}
+                  {selectedImage.isCustom
+                    ? selectedImage.title
+                    : ui.tr(selectedImage.title)}
                 </h2>
                 <p className="mt-0.5 text-xs opacity-75">
-                  {selectedImage.caption}
+                  {selectedImage.isCustom
+                    ? selectedImage.caption
+                    : ui.tr(selectedImage.caption)}
                 </p>
               </div>
             </div>

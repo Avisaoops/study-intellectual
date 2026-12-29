@@ -1,4 +1,5 @@
 "use client";
+import { useLanguage } from "@/context/Language";
 import { useState, useCallback, useEffect, useRef } from "react";
 import {
   apiFetch,
@@ -39,6 +40,7 @@ function Editor({
   save: (item?: Doc) => void;
   card: boolean;
 }) {
+  const ui = useLanguage();
   const ref = useRef<HTMLDialogElement>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -113,7 +115,7 @@ function Editor({
     <dialog
       className={styles.modal}
       ref={ref}
-      aria-label={card ? "Create flashcard" : "Document editor"}
+      aria-label={card ? ui.tr("Create flashcard") : ui.tr("Document editor")}
       onCancel={(e) => {
         e.preventDefault();
         if (!busy) close();
@@ -128,19 +130,19 @@ function Editor({
         <div className={styles.row}>
           <h2>
             {card
-              ? "Create flashcard"
+              ? ui.tr("Create flashcard")
               : doc.id
-                ? "Reading desk"
-                : "Add to library"}
+                ? ui.tr("Reading desk")
+                : ui.tr("Add to library")}
           </h2>
           <button disabled={busy} type="button" onClick={close}>
-            Close
+            {ui.tr("Close")}{" "}
           </button>
         </div>
         {card ? (
           <>
             <label>
-              Question
+              {ui.tr("Question")}{" "}
               <input
                 required
                 name="front"
@@ -149,7 +151,7 @@ function Editor({
               />
             </label>
             <label>
-              Answer
+              {ui.tr("Answer")}{" "}
               <textarea
                 required
                 name="back"
@@ -159,47 +161,49 @@ function Editor({
               />
             </label>
             <p>
-              This creates a concept in Library notes and a card in Flashcards.
+              {ui.tr(
+                "This creates a concept in Library notes and a card in Flashcards.",
+              )}{" "}
             </p>
           </>
         ) : (
           <>
             {!doc.id && (
               <label>
-                Optional file · up to 20 MB
+                {ui.tr("Optional file · up to 20 MB")}{" "}
                 <input
                   type="file"
                   name="attachment"
                   accept=".pdf,.pptx,.docx,.txt,.md"
                   onChange={(e) => setFile(e.target.files?.[0])}
                 />
-                PDF, DOCX, PPTX, TXT or Markdown
+                {ui.tr("PDF, DOCX, PPTX, TXT or Markdown")}{" "}
               </label>
             )}
             {preview && (
               <>
                 <a download={doc.title + "." + doc.extension} href={preview}>
-                  Download {doc.extension.toUpperCase()} ↓
+                  {ui.tr("Download")} {doc.extension.toUpperCase()} ↓
                 </a>
                 {doc.extension === "pdf" && (
-                  <iframe title="PDF preview" src={preview} />
+                  <iframe title={ui.tr("PDF preview")} src={preview} />
                 )}{" "}
                 {content && <pre dir="auto">{content}</pre>}
               </>
             )}
             <label>
-              Title
+              {ui.tr("Title")}{" "}
               <input
                 name="title"
                 required={!file}
                 maxLength={180}
                 defaultValue={doc.title}
-                placeholder={file?.name || "What are you learning?"}
+                placeholder={file?.name || ui.tr("What are you learning?")}
               />
             </label>
             <div className={styles.row}>
               <label>
-                Learning space
+                {ui.tr("Learning space")}{" "}
                 <select name="course" defaultValue={doc.course}>
                   {courses.map((c) => (
                     <option key={c.id} value={c.id}>
@@ -209,29 +213,29 @@ function Editor({
                 </select>
               </label>
               <label>
-                Folder
+                {ui.tr("Folder")}{" "}
                 <input
                   name="folder"
                   maxLength={80}
                   list="folders"
-                  placeholder="Type or choose"
+                  placeholder={ui.tr("Type or choose")}
                   defaultValue={doc.folder}
                 />
               </label>
             </div>
             <label>
-              Notes
+              {ui.tr("Notes")}{" "}
               <textarea
                 dir="auto"
                 name="notes"
                 maxLength={50000}
                 rows={5}
                 defaultValue={doc.notes}
-                placeholder="Summarize an idea or save a question…"
+                placeholder={ui.tr("Summarize an idea or save a question…")}
               />
             </label>
             <label>
-              Reading progress · {progress}%
+              {ui.tr("Reading progress ·")} {progress}%
               <input
                 type="range"
                 min="0"
@@ -243,7 +247,7 @@ function Editor({
             </label>
             <div className={styles.row}>
               <div>
-                Cover
+                {ui.tr("Cover")}{" "}
                 <div className={styles.swatches}>
                   {colors.map((c) => (
                     <button
@@ -264,12 +268,12 @@ function Editor({
                   name="bookmarked"
                   defaultChecked={doc.bookmarked}
                 />{" "}
-                Bookmark
+                {ui.tr("Bookmark")}{" "}
               </label>
             </div>
           </>
         )}
-        {error && <p role="alert">{error}</p>}
+        {error && <p role="alert">{ui.tr(error)}</p>}
         <div className={styles.row}>
           {doc.id !== 0 && !card && (
             <button
@@ -278,17 +282,23 @@ function Editor({
               onClick={(e) => {
                 if (
                   confirm(
-                    "Permanently delete this document and its notes? Existing flashcards will remain.",
+                    ui.tr(
+                      "Permanently delete this document and its notes? Existing flashcards will remain.",
+                    ),
                   )
                 )
                   void send(e.currentTarget.form!, true);
               }}
             >
-              Delete
+              {ui.tr("Delete")}{" "}
             </button>
           )}
           <button className={styles.primary} disabled={busy}>
-            {busy ? "Saving…" : card ? "Create card" : "Save document"}
+            {busy
+              ? ui.tr("Saving…")
+              : card
+                ? ui.tr("Create card")
+                : ui.tr("Save document")}
           </button>
         </div>
       </form>
@@ -303,6 +313,7 @@ export default function Shelf({
   courses: CourseDTO[];
   initial: number;
 }) {
+  const ui = useLanguage();
   const [docs, setDocs] = useState<Doc[]>([]);
   const [status, setStatus] = useState("Loading documents…");
   const [query, search] = useState("");
@@ -316,9 +327,11 @@ export default function Shelf({
       const list = await apiFetch<Doc[]>(base);
       if (token === getAuthToken()) {
         setDocs(list);
-        const requested = Number(new URLSearchParams(location.search).get("document"));
-        const doc = list.find(item=>item.id===requested);
-        if(doc) edit({doc,card:false});
+        const requested = Number(
+          new URLSearchParams(location.search).get("document"),
+        );
+        const doc = list.find((item) => item.id === requested);
+        if (doc) edit({ doc, card: false });
         setStatus("");
       }
     } catch (e) {
@@ -359,15 +372,18 @@ export default function Shelf({
     }
   }
   return (
-    <section className={styles.shelf} aria-label="Documents">
+    <section className={styles.shelf} aria-label={ui.tr("Documents")}>
       <div className={styles.banner}>
         <div>
-          <small>PERSONAL COLLECTION</small>
-          <h2>My bookshelf</h2>
-          <a href="/practice" className="underline">Practice your cards →</a>
+          <small>{ui.tr("PERSONAL COLLECTION")}</small>
+          <h2>{ui.tr("My bookshelf")}</h2>
+          <a href="/practice" className="underline">
+            {ui.tr("Practice your cards →")}
+          </a>
           <p>
-            {docs.length} saved ·{" "}
-            {docs.filter((d) => d.progress === 100).length} finished
+            {ui.num(docs.length)} {ui.tr("saved ·")}{" "}
+            {docs.filter((d) => d.progress === 100).length}{" "}
+            {ui.tr("finished")}{" "}
           </p>
         </div>
         <button
@@ -390,23 +406,23 @@ export default function Shelf({
             })
           }
         >
-          ＋ Add document or note
+          {ui.tr("＋ Add document or note")}{" "}
         </button>
       </div>
       <div className={styles.row}>
         <input
           type="search"
-          aria-label="Search library"
-          placeholder="Search titles, notes or folders…"
+          aria-label={ui.tr("Search library")}
+          placeholder={ui.tr("Search titles, notes or folders…")}
           value={query}
           onChange={(e) => search(e.target.value)}
         />
         <select
-          aria-label="Learning space"
+          aria-label={ui.tr("Learning space")}
           value={space}
           onChange={(e) => select(+e.target.value)}
         >
-          <option value="0">All spaces</option>
+          <option value="0">{ui.tr("All spaces")}</option>
           {courses.map((c) => (
             <option key={c.id} value={c.id}>
               {c.title}
@@ -414,11 +430,11 @@ export default function Shelf({
           ))}
         </select>
         <select
-          aria-label="Filter by folder"
+          aria-label={ui.tr("Filter by folder")}
           value={folder}
           onChange={(e) => choose(e.target.value)}
         >
-          <option value="">All folders</option>
+          <option value="">{ui.tr("All folders")}</option>
           {folders.map((f) => (
             <option key={f}>{f}</option>
           ))}
@@ -431,26 +447,26 @@ export default function Shelf({
             aria-pressed={filter === f}
             onClick={() => setFilter(f)}
           >
-            {f}
+            {ui.tr(f)}
           </button>
         ))}
       </div>
-      {status && <p role="status">{status}</p>}
+      {status && <p role="status">{ui.tr(status)}</p>}
       {!shown.length && !status && (
         <p className={styles.empty}>
           {docs.length
-            ? "No matches. Try another folder or search."
-            : "Start your shelf with a file or a quick note."}
+            ? ui.tr("No matches. Try another folder or search.")
+            : ui.tr("Start your shelf with a file or a quick note.")}
         </p>
       )}
       <div className={styles.grid}>
         {shown.map((d) => (
           <article key={d.id}>
             <div className={styles.cover} data-cover={d.color}>
-              <small>{d.extension.toUpperCase() || "NOTE"}</small>
+              <small>{d.extension.toUpperCase() || ui.tr("NOTE")}</small>
               <button
                 aria-pressed={d.bookmarked}
-                aria-label={"Bookmark " + d.title}
+                aria-label={ui.tr("Bookmark ") + d.title}
                 onClick={() => toggle(d)}
               >
                 {d.bookmarked ? "★" : "☆"}
@@ -468,21 +484,21 @@ export default function Shelf({
                 {name(d)}
                 {d.folder && " / " + d.folder}
               </small>
-              <p dir="auto">{d.notes || "Add a reading note…"}</p>
+              <p dir="auto">{d.notes || ui.tr("Add a reading note…")}</p>
               <div className={styles.row}>
                 <progress
                   value={d.progress}
                   max={100}
-                  aria-label="Reading progress"
+                  aria-label={ui.tr("Reading progress")}
                 />
                 {d.progress}%
               </div>
               <div className={styles.row}>
                 <button onClick={() => edit({ doc: d, card: false })}>
-                  Open
+                  {ui.tr("Open")}{" "}
                 </button>
                 <button onClick={() => edit({ doc: d, card: true })}>
-                  ＋ Flashcard
+                  {ui.tr("＋ Flashcard")}{" "}
                 </button>
               </div>
             </div>

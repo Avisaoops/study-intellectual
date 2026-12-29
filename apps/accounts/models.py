@@ -46,3 +46,4 @@ class Workspace(models.Model):
     paths = models.JSONField(default=list, blank=True)
     # Monday through Sunday. An empty list follows the daily focus goal.
     availability = models.JSONField(default=list, blank=True)
+    preferences = models.JSONField(default=dict, blank=True)

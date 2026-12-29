@@ -1,4 +1,5 @@
 "use client";
+import { useLanguage } from "@/context/Language";
 
 import { useStudyData } from "@/lib/useStudyData";
 
@@ -11,7 +12,14 @@ import {
   relationsApi,
 } from "@/lib/api";
 
-const colors = ["#38856f", "#c48530", "#6989cc", "#c7696f", "#9872be", "#549fa6"];
+const colors = [
+  "#38856f",
+  "#c48530",
+  "#6989cc",
+  "#c7696f",
+  "#9872be",
+  "#549fa6",
+];
 const RELATION_TYPES = [
   { value: "caused_by", label: "Caused by" },
   { value: "example_of", label: "Example of" },
@@ -22,10 +30,11 @@ const RELATION_TYPES = [
 ];
 
 export default function KnowledgeGraphPage() {
+  const ui = useLanguage();
   const [concepts, setConcepts] = useState<ConceptDTO[]>([]);
   const [relations, setRelations] = useState<ConceptRelationDTO[]>([]);
   const [selectedConceptId, setSelectedConceptId] = useState<number | null>(
-    null
+    null,
   );
 
   const [sourceId, setSourceId] = useState<string>("");
@@ -56,7 +65,7 @@ export default function KnowledgeGraphPage() {
       }
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : "Failed to load knowledge graph"
+        err instanceof Error ? err.message : "Failed to load knowledge graph",
       );
     } finally {
       setLoading(false);
@@ -90,7 +99,7 @@ export default function KnowledgeGraphPage() {
 
   const selectedConcept = useMemo(
     () => concepts.find((c) => c.id === selectedConceptId) ?? null,
-    [concepts, selectedConceptId]
+    [concepts, selectedConceptId],
   );
 
   const connectedRelations = useMemo(() => {
@@ -98,7 +107,7 @@ export default function KnowledgeGraphPage() {
     return relations.filter(
       (r) =>
         r.source_concept === selectedConceptId ||
-        r.target_concept === selectedConceptId
+        r.target_concept === selectedConceptId,
     );
   }, [relations, selectedConceptId]);
 
@@ -127,7 +136,7 @@ export default function KnowledgeGraphPage() {
       await loadGraphData();
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : "Failed to create relation"
+        err instanceof Error ? err.message : "Failed to create relation",
       );
     } finally {
       setSaving(false);
@@ -141,7 +150,7 @@ export default function KnowledgeGraphPage() {
       setRelations((prev) => prev.filter((r) => r.id !== relationId));
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : "Failed to delete relation"
+        err instanceof Error ? err.message : "Failed to delete relation",
       );
     }
   }
@@ -150,16 +159,18 @@ export default function KnowledgeGraphPage() {
     <main className="mx-auto max-w-6xl space-y-6 p-6">
       <header className="flex flex-wrap items-center justify-between gap-4 border-b pb-4">
         <div>
-          <h1 className="text-2xl font-bold">Knowledge Graph</h1>
+          <h1 className="text-2xl font-bold">{ui.tr("Knowledge Graph")}</h1>
           <p className="text-sm text-neutral-600">
-            Visualize and connect concepts across your learning spaces.
+            {ui.tr(
+              "Visualize and connect concepts across your learning spaces.",
+            )}{" "}
           </p>
         </div>
         <Link
           href="/courses"
           className="rounded border px-3 py-1.5 text-sm hover:bg-neutral-100"
         >
-          Back to Library
+          {ui.tr("Back to Library")}{" "}
         </Link>
       </header>
 
@@ -175,88 +186,195 @@ export default function KnowledgeGraphPage() {
       {!hasToken ? (
         <div className="rounded-lg border p-6 text-sm">
           <p className="mb-3 text-neutral-700">
-            Sign in to access your study materials.
+            {ui.tr("Sign in to access your study materials.")}{" "}
           </p>
           <Link
             href="/login"
             className="inline-block rounded bg-neutral-900 px-4 py-2 text-white"
           >
-            Go to Sign In
+            {ui.tr("Go to Sign In")}{" "}
           </Link>
         </div>
       ) : loading ? (
-        <p className="text-sm text-neutral-600">Loading knowledge graph...</p>
+        <p className="text-sm text-neutral-600">
+          {ui.tr("Loading knowledge graph...")}
+        </p>
       ) : concepts.length === 0 ? (
         <div className="rounded-lg border p-6 text-sm">
           <p className="mb-3 text-neutral-700">
-            You do not have any concepts yet. Create at least two concepts first
-            to build connections.
+            {ui.tr(
+              "You do not have any concepts yet. Create at least two concepts first to build connections.",
+            )}{" "}
           </p>
           <Link
             href="/courses"
             className="inline-block rounded bg-neutral-900 px-4 py-2 text-white"
           >
-            Add Concepts
+            {ui.tr("Add Concepts")}{" "}
           </Link>
         </div>
       ) : (
         <div className="grid gap-6 lg:grid-cols-3">
           <section className="map-panel lg:col-span-2">
             <div className="map-tools">
-              <select aria-label="Inspect concept" value={selectedConceptId ?? ""}
-                onChange={e => setSelectedConceptId(Number(e.target.value) || null)}>
-                <option value="">All concepts ({concepts.length})</option>
-                {concepts.map(c => <option key={c.id} value={c.id}>{c.title}</option>)}
+              <select
+                aria-label={ui.tr("Inspect concept")}
+                value={selectedConceptId ?? ""}
+                onChange={(e) =>
+                  setSelectedConceptId(Number(e.target.value) || null)
+                }
+              >
+                <option value="">
+                  {ui.tr("All concepts (")}
+                  {ui.num(concepts.length)})
+                </option>
+                {concepts.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.title}
+                  </option>
+                ))}
               </select>
-              <button aria-label="Zoom out" disabled={zoom <= 0.75} onClick={() => setZoom(zoom - .25)}>−</button>
-              <button aria-label="Reset zoom" onClick={() => setZoom(1)}>{zoom * 100}%</button>
-              <button aria-label="Zoom in" disabled={zoom >= 2} onClick={() => setZoom(zoom + .25)}>+</button>
+              <button
+                aria-label={ui.tr("Zoom out")}
+                disabled={zoom <= 0.75}
+                onClick={() => setZoom(zoom - 0.25)}
+              >
+                −
+              </button>
+              <button
+                aria-label={ui.tr("Reset zoom")}
+                onClick={() => setZoom(1)}
+              >
+                {zoom * 100}%
+              </button>
+              <button
+                aria-label={ui.tr("Zoom in")}
+                disabled={zoom >= 2}
+                onClick={() => setZoom(zoom + 0.25)}
+              >
+                +
+              </button>
             </div>
             <div className="map-scroll">
-              <svg aria-label="Concept connections" viewBox={`0 0 ${width} ${height}`}
-                style={{width: `${zoom * 100}%`, minWidth: width * zoom * .82}}>
+              <svg
+                aria-label={ui.tr("Concept connections")}
+                viewBox={`0 0 ${width} ${height}`}
+                style={{
+                  width: `${zoom * 100}%`,
+                  minWidth: width * zoom * 0.82,
+                }}
+              >
                 <defs>
-                  {colors.map((color,i) => <marker key={color} id={`tip-${i}`} markerWidth="9" markerHeight="9"
-                    refX="8" refY="4" orient="auto" markerUnits="userSpaceOnUse">
-                    <path d="M0 0L8 4 0 8Z" fill={color}/>
-                  </marker>)}
+                  {colors.map((color, i) => (
+                    <marker
+                      key={color}
+                      id={`tip-${i}`}
+                      markerWidth="9"
+                      markerHeight="9"
+                      refX="8"
+                      refY="4"
+                      orient="auto"
+                      markerUnits="userSpaceOnUse"
+                    >
+                      <path d="M0 0L8 4 0 8Z" fill={color} />
+                    </marker>
+                  ))}
                 </defs>
-                {relations.map(rel => {
+                {relations.map((rel) => {
                   const a = nodePositions.get(rel.source_concept);
                   const b = nodePositions.get(rel.target_concept);
-                  if (!a || !b || (filter && filter !== rel.relation_type)) return null;
-                  const i = Math.max(0, RELATION_TYPES.findIndex(t => t.value === rel.relation_type));
+                  if (!a || !b || (filter && filter !== rel.relation_type))
+                    return null;
+                  const i = Math.max(
+                    0,
+                    RELATION_TYPES.findIndex(
+                      (t) => t.value === rel.relation_type,
+                    ),
+                  );
                   const angle = Math.atan2(b.y - a.y, b.x - a.x);
-                  const active = !selectedConceptId || [rel.source_concept,rel.target_concept].includes(selectedConceptId);
-                  return <line key={rel.id} x1={a.x} y1={a.y} x2={b.x - 25*Math.cos(angle)} y2={b.y - 25*Math.sin(angle)}
-                    stroke={colors[i]} opacity={active ? 1 : .22} strokeWidth={active ? 3 : 2}
-                    markerEnd={`url(#tip-${i})`}><title>{RELATION_TYPES[i].label}</title></line>;
+                  const active =
+                    !selectedConceptId ||
+                    [rel.source_concept, rel.target_concept].includes(
+                      selectedConceptId,
+                    );
+                  return (
+                    <line
+                      key={rel.id}
+                      x1={a.x}
+                      y1={a.y}
+                      x2={b.x - 25 * Math.cos(angle)}
+                      y2={b.y - 25 * Math.sin(angle)}
+                      stroke={colors[i]}
+                      opacity={active ? 1 : 0.22}
+                      strokeWidth={active ? 3 : 2}
+                      markerEnd={`url(#tip-${i})`}
+                    >
+                      <title>{ui.tr(RELATION_TYPES[i].label)}</title>
+                    </line>
+                  );
                 })}
-                {concepts.map(c => {
+                {concepts.map((c) => {
                   const pos = nodePositions.get(c.id);
                   if (!pos) return null;
                   const active = c.id === selectedConceptId;
-                  const select = () => setSelectedConceptId(active ? null : c.id);
-                  return <g key={c.id} role="button" tabIndex={0} aria-label={c.title} aria-pressed={active}
-                    transform={`translate(${pos.x} ${pos.y})`} onClick={select}
-                    onKeyDown={e => { if (["Enter"," "].includes(e.key)) { e.preventDefault(); select(); } }}>
-                    <title>{c.title}</title>
-                    <circle r="22" strokeWidth="2"/>
-                    <text textAnchor="middle" y="6" fontSize="17">{c.title.slice(0,1).toUpperCase()}</text>
-                    <text className="node-label" y={pos.y < height / 2 ? -32 : 43} textAnchor="middle" fontSize="14">
-                      {c.title.length > 18 ? c.title.slice(0,16) + "…" : c.title}
-                    </text>
-                  </g>;
+                  const select = () =>
+                    setSelectedConceptId(active ? null : c.id);
+                  return (
+                    <g
+                      key={c.id}
+                      role="button"
+                      tabIndex={0}
+                      aria-label={c.title}
+                      aria-pressed={active}
+                      transform={`translate(${pos.x} ${pos.y})`}
+                      onClick={select}
+                      onKeyDown={(e) => {
+                        if (["Enter", " "].includes(e.key)) {
+                          e.preventDefault();
+                          select();
+                        }
+                      }}
+                    >
+                      <title>{c.title}</title>
+                      <circle r="22" strokeWidth="2" />
+                      <text textAnchor="middle" y="6" fontSize="17">
+                        {c.title.slice(0, 1).toUpperCase()}
+                      </text>
+                      <text
+                        className="node-label"
+                        y={pos.y < height / 2 ? -32 : 43}
+                        textAnchor="middle"
+                        fontSize="14"
+                      >
+                        {c.title.length > 18
+                          ? c.title.slice(0, 16) + "…"
+                          : c.title}
+                      </text>
+                    </g>
+                  );
                 })}
               </svg>
             </div>
-            <div className="legend" aria-label="Filter connections">
-              {RELATION_TYPES.map((type,i) => <button key={type.value} aria-pressed={filter === type.value}
-                onClick={() => setFilter(filter === type.value ? "" : type.value)}>
-                <i style={{background:colors[i]}}/>{type.label}</button>)}
+            <div className="legend" aria-label={ui.tr("Filter connections")}>
+              {RELATION_TYPES.map((type, i) => (
+                <button
+                  key={type.value}
+                  aria-pressed={filter === type.value}
+                  onClick={() =>
+                    setFilter(filter === type.value ? "" : type.value)
+                  }
+                >
+                  <i style={{ background: colors[i] }} />
+                  {ui.tr(type.label)}
+                </button>
+              ))}
             </div>
-            {selectedConcept && <div className="map-note"><strong>{selectedConcept.title}</strong>
-              <p>{selectedConcept.definition}</p></div>}
+            {selectedConcept && (
+              <div className="map-note">
+                <strong>{selectedConcept.title}</strong>
+                <p>{selectedConcept.definition}</p>
+              </div>
+            )}
           </section>
 
           <aside className="space-y-4">
@@ -264,11 +382,11 @@ export default function KnowledgeGraphPage() {
               onSubmit={handleCreateRelation}
               className="space-y-3 rounded-lg border p-4 text-sm"
             >
-              <h2 className="font-semibold">Link Two Concepts</h2>
+              <h2 className="font-semibold">{ui.tr("Link Two Concepts")}</h2>
 
               <div className="space-y-1">
                 <label className="block text-xs font-medium text-neutral-600">
-                  Source Concept
+                  {ui.tr("Source Concept")}{" "}
                 </label>
                 <select
                   value={sourceId}
@@ -285,7 +403,7 @@ export default function KnowledgeGraphPage() {
 
               <div className="space-y-1">
                 <label className="block text-xs font-medium text-neutral-600">
-                  Relationship Type
+                  {ui.tr("Relationship Type")}{" "}
                 </label>
                 <select
                   value={relationType}
@@ -294,7 +412,7 @@ export default function KnowledgeGraphPage() {
                 >
                   {RELATION_TYPES.map((rt) => (
                     <option key={rt.value} value={rt.value}>
-                      {rt.label}
+                      {ui.tr(rt.label)}
                     </option>
                   ))}
                 </select>
@@ -302,7 +420,7 @@ export default function KnowledgeGraphPage() {
 
               <div className="space-y-1">
                 <label className="block text-xs font-medium text-neutral-600">
-                  Target Concept
+                  {ui.tr("Target Concept")}{" "}
                 </label>
                 <select
                   value={targetId}
@@ -322,15 +440,15 @@ export default function KnowledgeGraphPage() {
                 disabled={saving || concepts.length < 2}
                 className="w-full rounded bg-neutral-900 px-3 py-2 text-xs font-medium text-white disabled:opacity-50"
               >
-                {saving ? "Linking..." : "Create Connection"}
+                {saving ? ui.tr("Linking...") : ui.tr("Create Connection")}
               </button>
             </form>
 
             <section className="space-y-2 rounded-lg border p-4 text-sm">
               <h2 className="font-semibold">
                 {selectedConcept
-                  ? `Connections for "${selectedConcept.title}"`
-                  : "All Connections"}
+                  ? `${ui.tr("Connections for")} "${selectedConcept.title}"`
+                  : ui.tr("All Connections")}
               </h2>
 
               {selectedConcept && (
@@ -341,7 +459,7 @@ export default function KnowledgeGraphPage() {
 
               {connectedRelations.length === 0 ? (
                 <p className="text-xs text-neutral-500">
-                  No links attached to this concept yet.
+                  {ui.tr("No links attached to this concept yet.")}{" "}
                 </p>
               ) : (
                 <ul className="space-y-2 pt-1">
@@ -360,7 +478,7 @@ export default function KnowledgeGraphPage() {
                         onClick={() => handleDeleteRelation(rel.id)}
                         className="rounded border px-2 py-0.5 text-red-700 hover:bg-red-50"
                       >
-                        Remove
+                        {ui.tr("Remove")}{" "}
                       </button>
                     </li>
                   ))}

@@ -1,4 +1,5 @@
 "use client";
+import { useLanguage } from "@/context/Language";
 
 import Image from "next/image";
 
@@ -10,6 +11,7 @@ import {
 import { useFocusSanctuary } from "@/context/FocusSanctuaryContext";
 
 export function MotivationGallery() {
+  const ui = useLanguage();
   const {
     allItems,
     selectedImage,
@@ -71,11 +73,12 @@ export function MotivationGallery() {
       <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
         <div>
           <h2 className="font-serif text-2xl font-semibold">
-            Motivation Gallery
+            {ui.tr("Motivation Gallery")}{" "}
           </h2>
           <p className="mt-1 text-xs sm:text-sm opacity-75">
-            Personalize your study mood—pick a built-in visual or upload your
-            own inspiration.
+            {ui.tr(
+              "Personalize your study mood—pick a built-in visual or upload your own inspiration.",
+            )}{" "}
           </p>
         </div>
 
@@ -94,7 +97,7 @@ export function MotivationGallery() {
                 : "opacity-75 hover:opacity-100"
             }`}
           >
-            Card Frame
+            {ui.tr("Card Frame")}{" "}
           </button>
           <button
             type="button"
@@ -105,7 +108,7 @@ export function MotivationGallery() {
                 : "opacity-75 hover:opacity-100"
             }`}
           >
-            Soft Backdrop
+            {ui.tr("Soft Backdrop")}{" "}
           </button>
         </div>
       </div>
@@ -122,7 +125,7 @@ export function MotivationGallery() {
           type="text"
           value={customTitle}
           onChange={(e) => setCustomTitle(e.target.value)}
-          placeholder="Optional title for your image..."
+          placeholder={ui.tr("Optional title for your image...")}
           className={`rounded-xl border px-3 py-2 text-xs outline-none md:w-56 ${
             isDark
               ? "border-stone-700 bg-stone-900 text-stone-100"
@@ -143,7 +146,7 @@ export function MotivationGallery() {
         >
           {MOTIVATION_CATEGORIES.map((cat) => (
             <option key={cat} value={cat}>
-              {cat}
+              {ui.tr(cat)}
             </option>
           ))}
         </select>
@@ -168,7 +171,7 @@ export function MotivationGallery() {
           onClick={() => uploadInputRef.current?.click()}
           className="rounded-xl bg-emerald-700 px-4 py-2 text-xs font-semibold text-white transition hover:bg-emerald-800 md:ml-auto"
         >
-          + Upload From Device
+          {ui.tr("+ Upload From Device")}{" "}
         </button>
       </div>
 
@@ -180,7 +183,7 @@ export function MotivationGallery() {
             onClick={clearUploadError}
             className="font-semibold underline"
           >
-            Dismiss
+            {ui.tr("Dismiss")}{" "}
           </button>
         </div>
       )}
@@ -198,11 +201,11 @@ export function MotivationGallery() {
                 isActive
                   ? "border-emerald-700 bg-emerald-700 text-white"
                   : isDark
-                  ? "border-stone-700 bg-stone-900 text-stone-300 hover:border-stone-500"
-                  : "border-[#dfd6c3] bg-[#faf6ed] text-stone-700 hover:border-[#c8b99d]"
+                    ? "border-stone-700 bg-stone-900 text-stone-300 hover:border-stone-500"
+                    : "border-[#dfd6c3] bg-[#faf6ed] text-stone-700 hover:border-[#c8b99d]"
               }`}
             >
-              {cat}
+              {ui.tr(cat)}
             </button>
           );
         })}
@@ -219,22 +222,25 @@ export function MotivationGallery() {
                 isSelected
                   ? "border-amber-600 ring-2 ring-amber-500/40"
                   : isDark
-                  ? "border-stone-800 bg-stone-950/60 hover:border-stone-700"
-                  : "border-[#e6decb] bg-[#faf6ed] hover:border-[#d2c5ab]"
+                    ? "border-stone-800 bg-stone-950/60 hover:border-stone-700"
+                    : "border-[#e6decb] bg-[#faf6ed] hover:border-[#d2c5ab]"
               }`}
             >
               <div
                 onClick={() => selectImage(item.id)}
                 className="relative cursor-pointer overflow-hidden"
               >
-                <Image unoptimized width={800} height={500}
+                <Image
+                  unoptimized
+                  width={800}
+                  height={500}
                   src={item.imageUrl}
-                  alt={item.title}
+                  alt={item.isCustom ? item.title : ui.tr(item.title)}
                   className="aspect-[16/10] w-full object-cover transition duration-300 group-hover:scale-[1.02]"
                 />
                 {isSelected && (
                   <span className="absolute top-2.5 right-2.5 rounded-full bg-amber-600 px-2.5 py-0.5 text-[11px] font-semibold text-white shadow">
-                    Selected
+                    {ui.tr("Selected")}{" "}
                   </span>
                 )}
               </div>
@@ -242,20 +248,20 @@ export function MotivationGallery() {
               <div className="p-4">
                 <div className="flex items-center justify-between gap-2 text-[11px]">
                   <span className="font-semibold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
-                    {item.category}
+                    {ui.tr(item.category)}
                   </span>
                   {item.isCustom && (
                     <span className="rounded bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-medium text-amber-700 dark:text-amber-300">
-                      Custom
+                      {ui.tr("Custom")}{" "}
                     </span>
                   )}
                 </div>
 
                 <h3 className="mt-1 font-serif text-sm font-semibold">
-                  {item.title}
+                  {item.isCustom ? item.title : ui.tr(item.title)}
                 </h3>
                 <p className="mt-0.5 line-clamp-2 text-xs opacity-75">
-                  {item.caption}
+                  {item.isCustom ? item.caption : ui.tr(item.caption)}
                 </p>
 
                 <div className="mt-3.5 flex flex-wrap items-center gap-2">
@@ -266,11 +272,11 @@ export function MotivationGallery() {
                       isSelected
                         ? "bg-amber-600 text-white"
                         : isDark
-                        ? "bg-stone-800 text-stone-200 hover:bg-stone-700"
-                        : "bg-white text-stone-800 border border-[#dfd6c3] hover:bg-[#f2ece0]"
+                          ? "bg-stone-800 text-stone-200 hover:bg-stone-700"
+                          : "bg-white text-stone-800 border border-[#dfd6c3] hover:bg-[#f2ece0]"
                     }`}
                   >
-                    {isSelected ? "Active" : "Select"}
+                    {isSelected ? ui.tr("Active") : ui.tr("Select")}
                   </button>
 
                   {item.isCustom && (
@@ -283,14 +289,14 @@ export function MotivationGallery() {
                         }}
                         className="rounded-lg border border-stone-500/30 px-2.5 py-1.5 text-xs font-medium opacity-80 transition hover:opacity-100"
                       >
-                        Replace
+                        {ui.tr("Replace")}{" "}
                       </button>
                       <button
                         type="button"
                         onClick={() => removeCustomImage(item.id)}
                         className="rounded-lg border border-rose-500/30 px-2.5 py-1.5 text-xs font-medium text-rose-600 transition hover:bg-rose-500/10 dark:text-rose-400"
                       >
-                        Remove
+                        {ui.tr("Remove")}{" "}
                       </button>
                     </>
                   )}

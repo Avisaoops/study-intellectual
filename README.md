@@ -1,4 +1,4 @@
-# Study Intellectual
+# Study Grove
 
 A decoupled study and active-recall platform built with **Django REST Framework** and **Next.js (App Router)**. It combines structured course and concept hierarchies, a knowledge graph, timed focus sessions, SM-2 spaced-repetition flashcards, auto-graded quizzes, and a rule-based Study Tutor.
 
@@ -42,7 +42,7 @@ python manage.py runserver
 
 ### Frontend
 
-In a second terminal with Node.js 22 and npm installed, run
+In a second terminal with Node.js 24 and npm installed, run
 
 ```sh
 cd frontend
@@ -55,3 +55,17 @@ Open http://localhost:3000 and sign in with the account created above. The clien
 ### Backend tests
 
 Run `python manage.py test` from the repository root with the virtual environment active. Name new test modules `test_*.py` so Django discovers them automatically.
+
+### Personalization and accessibility
+
+Study Grove combines a personal library, learning paths, an adaptive planner, focus sessions, spaced repetition and progress insights. Choose English or فارسی in the navigation bar. Settings and onboarding include Gregorian or Jalali dates, a configurable first weekday, time format, reading size, contrast, reduced motion, a personal quote and home widgets. Persian uses a right-to-left layout and locally bundled Vazirmatn. Saved learning materials stay in their original language.
+
+The API stores ISO Gregorian dates. The planner and analytics convert calendar boundaries for display. A week can start on Saturday, Sunday or Monday. Availability stays attached to the original weekdays.
+
+Run the frontend checks from `frontend` using Node.js 24.
+
+```sh
+npm run lint
+node --test src/lib/calendar.test.mjs src/lib/insights.test.mjs src/lib/planner.test.mjs
+npm run build
+```

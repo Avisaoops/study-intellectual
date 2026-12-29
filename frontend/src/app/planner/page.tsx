@@ -1,4 +1,5 @@
 "use client";
+import { useLanguage, DateField } from "@/context/Language";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -17,7 +18,7 @@ import {
 } from "@/context/FocusSanctuaryContext";
 import { apiFetch } from "@/lib/api";
 import { useStudyData } from "@/lib/useStudyData";
-import { toggleSession, dateLabel } from "@/lib/paths";
+import { toggleSession } from "@/lib/paths";
 import { localDay, shift, weekday, schedule, type Block } from "@/lib/planner";
 import css from "./plan.module.css";
 
@@ -35,6 +36,7 @@ function clock(start: string, offset: number) {
 }
 
 export default function Planner() {
+  const ui = useLanguage();
   const { profile, save, pending, loading } = useAccount();
   const { deleteTodo, toggleTodo } = useFocusSanctuary();
   const { status, startPlanned } = useFocusTimer();
@@ -71,18 +73,18 @@ export default function Planner() {
     () => (profile && today ? schedule(profile, today) : null),
     [profile, today],
   );
-  if (loading || !today) return <main>Preparing your week…</main>;
+  if (loading || !today) return <main>{ui.tr("Preparing your week…")}</main>;
   if (!profile || !plan)
     return (
       <main className="p-8">
         <Link className="account-action" href="/login">
-          Sign in to plan your week
+          {ui.tr("Sign in to plan your week")}{" "}
         </Link>
       </main>
     );
   const { blocks, used, capacity } = plan;
   const date = selected || today;
-  const monday = shift(date, -weekday(date));
+  const monday = shift(date, -((weekday(date) + 7 - ui.p.firstDay) % 7));
   const week = days.map((_, i) => shift(monday, i));
   const minutes = week.reduce((n, d) => n + used(d), 0);
   const weekItems = blocks.filter((b) => week.includes(b.date));
@@ -130,7 +132,7 @@ export default function Planner() {
     if (editor === "hours") {
       const availability = get("follow") ? [] : days.map((d) => Number(get(d)));
       if (availability.length && !availability.some(Boolean)) {
-        alert("Choose at least one study day.");
+        alert(ui.tr("Choose at least one study day."));
         return;
       }
       if (await save({ availability, preferred_time: get("time") }))
@@ -140,7 +142,7 @@ export default function Planner() {
     const earliest = get("earliest");
     const deadline = get("deadline") || undefined;
     if (deadline && deadline < earliest) {
-      alert("Choose a deadline on or after the earliest start.");
+      alert(ui.tr("Choose a deadline on or after the earliest start."));
       return;
     }
     const item: FocusTodo = {
@@ -174,65 +176,69 @@ export default function Planner() {
   return (
     <main className={css.planner}>
       <header className={css.hero}>
-        <small>LEARNING PLANNER</small>
-        <h1>Your week</h1>
+        <small>{ui.tr("LEARNING PLANNER")}</small>
+        <h1>{ui.tr("Your week")}</h1>
         <p>
-          {minutes} minutes planned · {weekItems.filter((b) => b.done).length}{" "}
-          of {weekItems.length} sessions complete
+          {ui.num(minutes)} {ui.tr("minutes planned ·")}{" "}
+          {weekItems.filter((b) => b.done).length} {ui.tr("of")}{" "}
+          {ui.num(weekItems.length)} {ui.tr("sessions complete")}{" "}
         </p>
         <div className={css.row}>
           <button className={css.primary} onClick={() => open("new")}>
-            ＋ Add task
+            {ui.tr("＋ Add task")}{" "}
           </button>
-          <button onClick={() => open("hours")}>Availability</button>
+          <button onClick={() => open("hours")}>{ui.tr("Availability")}</button>
         </div>
       </header>
       <section className={css.panel}>
         <div className={css.row}>
           <h2>
-            {dateLabel(monday)} – {dateLabel(week[6])}
+            {ui.day(monday)} – {ui.day(week[6])}
           </h2>
           <div className={css.row}>
             <button
-              aria-label="Previous week"
+              aria-label={ui.tr("Previous week")}
               onClick={() => select(shift(date, -7))}
             >
               ‹
             </button>
-            <button onClick={() => select(today)}>Today</button>
+            <button onClick={() => select(today)}>{ui.tr("Today")}</button>
             <button
-              aria-label="Next week"
+              aria-label={ui.tr("Next week")}
               onClick={() => select(shift(date, 7))}
             >
               ›
             </button>
-            <input
-              aria-label="Jump to date"
+            <DateField
+              aria-label={ui.tr("Jump to date")}
               type="date"
               min="1900-01-01"
               max="9998-12-31"
               value={date}
-              onChange={(e) => {
-                if (e.target.value && e.target.validity.valid)
-                  select(e.target.value);
-              }}
+              onPick={select}
             />
           </div>
         </div>
         <div className={css.week}>
-          {week.map((d, i) => (
+          {week.map((d) => (
             <button
               key={d}
-              aria-label={dateLabel(d) + ", " + used(d) + " minutes"}
+              aria-label={
+                ui.day(d) + ", " + ui.num(used(d)) + ui.tr(" minutes")
+              }
               aria-pressed={!all && date === d}
               aria-current={d === today ? "date" : undefined}
               onClick={() => select(d)}
             >
-              {days[i]}
-              <strong>{Number(d.slice(-2))}</strong>
-              <progress max={capacity(d) || 1} value={used(d)} />
+              {ui.day(d, { weekday: ui.rtl ? "narrow" : "short" })}
+              <strong>{ui.day(d, { day: "numeric" })}</strong>
+              <progress
+                aria-label={ui.day(d)}
+                max={capacity(d) || 1}
+                value={used(d)}
+              />
               <span>
-                {used(d) || (!capacity(d) && "Off") || "–"}
+                {used(d) ? ui.num(used(d)) : capacity(d) ? "–" : ui.tr("Off")}
                 {used(d) > capacity(d) ? "!" : ""}
               </span>
               <small>{markers.some((m) => m.date === d) ? "◆" : " "}</small>
@@ -240,26 +246,34 @@ export default function Planner() {
           ))}
         </div>
         <div className={css.row}>
-          <small>Minutes per day · ◆ Deadline · ! Over capacity</small>
+          <small>
+            {ui.tr("Minutes per day · ◆ Deadline · ! Over capacity")}
+          </small>
           <button onClick={() => showAll(!all)}>
-            {all ? "Day view" : "All open tasks"}
+            {all ? ui.tr("Day view") : ui.tr("All open tasks")}
           </button>
         </div>
       </section>
       {warnings.length > 0 && (
         <details className={css.notice}>
-          <summary>{warnings.length} sessions need attention</summary>
+          <summary>
+            {ui.num(warnings.length)} {ui.tr("sessions need attention")}
+          </summary>
           {warnings.map((b) => (
             <p key={b.id}>
               <button onClick={() => select(b.date)}>
-                {b.title} · {dateLabel(b.date)}
+                {b.title} · {ui.day(b.date)}
               </button>{" "}
               {b.due && b.due < b.date
-                ? "After deadline · " + dateLabel(b.due)
-                : "Over daily limit"}
+                ? ui.tr("After deadline · ") + ui.day(b.due)
+                : ui.tr("Over daily limit")}
             </p>
           ))}
-          <p>Adjust availability, shorten the task or move its deadline.</p>
+          <p>
+            {ui.tr(
+              "Adjust availability, shorten the task or move its deadline.",
+            )}
+          </p>
         </details>
       )}
       <div className={css.columns}>
@@ -267,14 +281,15 @@ export default function Planner() {
           <div className={css.row}>
             <h2>
               {all
-                ? "All open tasks"
+                ? ui.tr("All open tasks")
                 : date === today
-                  ? "Today"
-                  : dateLabel(date)}
+                  ? ui.tr("Today")
+                  : ui.day(date)}
             </h2>
             {!all && (
               <span>
-                {used(date)} / {capacity(date)} min
+                {ui.num(used(date))} / {ui.num(capacity(date))}{" "}
+                {ui.tr("min")}{" "}
               </span>
             )}
           </div>
@@ -283,17 +298,21 @@ export default function Planner() {
               .filter((m) => m.date === date)
               .map((m, i) => (
                 <p key={i} className={css.deadline}>
-                  ◆ Due · {m.title}
+                  {ui.tr("◆ Due ·")} {m.title}
                 </p>
               ))}
           {status !== "idle" && (
-            <Link href="/focus">Return to your {status} timer →</Link>
+            <Link href="/focus">
+              {ui.tr("Return to your")} {ui.tr(status)} {ui.tr("timer →")}
+            </Link>
           )}
           {!shown.length && (
             <p className={css.empty}>
               {!all && !capacity(date)
-                ? "Rest day. Enjoy the break."
-                : "No sessions here yet. Add a task or schedule practice in a learning path."}
+                ? ui.tr("Rest day. Enjoy the break.")
+                : ui.tr(
+                    "No sessions here yet. Add a task or schedule practice in a learning path.",
+                  )}
             </p>
           )}
           {shown.map((b, i) => {
@@ -301,8 +320,9 @@ export default function Planner() {
             return (
               <article key={b.id}>
                 <small>
-                  {all && dateLabel(b.date) + " · "}
-                  {times[i]} · {b.minutes} min · {b.reason}
+                  {all && ui.day(b.date) + " · "}
+                  {ui.time(times[i])} · {ui.num(b.minutes)} {ui.tr("min ·")}{" "}
+                  {ui.tr(b.reason)}
                 </small>
                 <label className={css.task}>
                   <input
@@ -324,8 +344,8 @@ export default function Planner() {
                 </label>
                 {b.due && (
                   <p>
-                    Due {dateLabel(b.due)}
-                    {b.date > b.due ? " · Late" : ""}
+                    {ui.tr("Due")} {ui.day(b.due)}
+                    {b.date > b.due ? ui.tr(" · Late") : ""}
                   </p>
                 )}
                 <div className={css.row}>
@@ -337,9 +357,17 @@ export default function Planner() {
                   {doc && (
                     <a href={"/courses?document=" + doc.id}>{doc.title} ↗</a>
                   )}
-                  {b.task?.practice && <a href={"/practice?topic="+encodeURIComponent(b.task.practice)}>Open practice ↗</a>}
+                  {b.task?.practice && (
+                    <a
+                      href={
+                        "/practice?topic=" + encodeURIComponent(b.task.practice)
+                      }
+                    >
+                      {ui.tr("Open practice ↗")}
+                    </a>
+                  )}
                   {b.task?.document && !doc && (
-                    <span>Document unavailable</span>
+                    <span>{ui.tr("Document unavailable")}</span>
                   )}
                 </div>
                 <div className={css.row}>
@@ -349,19 +377,23 @@ export default function Planner() {
                       disabled={status !== "idle"}
                       onClick={() => focus(b)}
                     >
-                      ▶ Focus · {b.minutes} min
+                      {ui.tr("▶ Focus ·")} {ui.num(b.minutes)}{" "}
+                      {ui.tr("min")}{" "}
                     </button>
                   )}
                   {b.task && (
-                    <button onClick={() => open(b.task!)}>Edit</button>
+                    <button onClick={() => open(b.task!)}>
+                      {ui.tr("Edit")}
+                    </button>
                   )}
                   {b.task && (
                     <button
                       onClick={() => {
-                        if (confirm("Delete this task?")) deleteTodo(b.id);
+                        if (confirm(ui.tr("Delete this task?")))
+                          deleteTodo(b.id);
                       }}
                     >
-                      Delete
+                      {ui.tr("Delete")}{" "}
                     </button>
                   )}
                 </div>
@@ -370,85 +402,100 @@ export default function Planner() {
           })}
         </section>
         <aside className={css.panel}>
-          <h2>How your plan adapts</h2>
+          <h2>{ui.tr("How your plan adapts")}</h2>
           <p>
-            Start around {start}. Session times are suggestions. Check off work
-            when you finish it.
+            {ui.tr("Start around")} {ui.time(start)}
+            {ui.tr(
+              ". Session times are suggestions. Check off work when you finish it.",
+            )}{" "}
           </p>
           <p>
-            Dated practice reserves time first. Tasks with earlier deadlines
-            take priority, then higher priority tasks. Flexible work spreads
-            across nearby days.
+            {ui.tr(
+              "Dated practice reserves time first. Tasks with earlier deadlines take priority, then higher priority tasks. Flexible work spreads across nearby days.",
+            )}{" "}
           </p>
           <p>
-            Missed work moves to the next available day. A linked path’s
-            deadline also applies to the task.
+            {ui.tr(
+              "Missed work moves to the next available day. A linked path’s deadline also applies to the task.",
+            )}{" "}
           </p>
-          <Link href="/paths">Plan practice →</Link>
-          <Link href="/courses">Open library →</Link>
+          <Link href="/paths">{ui.tr("Plan practice →")}</Link>
+          <Link href="/courses">{ui.tr("Open library →")}</Link>
         </aside>
       </div>
       <dialog
         ref={modal}
         className={css.modal}
-        aria-label={editor === "hours" ? "Weekly availability" : "Planner task"}
+        aria-label={
+          editor === "hours"
+            ? ui.tr("Weekly availability")
+            : ui.tr("Planner task")
+        }
       >
         <form key={revision} onSubmit={submit}>
           <div className={css.row}>
             <h2>
               {editor === "hours"
-                ? "Weekly availability"
+                ? ui.tr("Weekly availability")
                 : task
-                  ? "Edit task"
-                  : "Add task"}
+                  ? ui.tr("Edit task")
+                  : ui.tr("Add task")}
             </h2>
             <button type="button" onClick={() => modal.current?.close()}>
-              Close
+              {ui.tr("Close")}{" "}
             </button>
           </div>
           {editor === "hours" ? (
             <>
               <label>
-                Preferred start
+                {ui.tr("Preferred start")}{" "}
                 <input required type="time" name="time" defaultValue={start} />
               </label>
-              <p>Minutes available each day. Enter 0 for a rest day.</p>
+              <p>
+                {ui.tr("Minutes available each day. Enter 0 for a rest day.")}
+              </p>
               <div className={css.fields}>
-                {days.map((d, i) => (
-                  <label key={d}>
-                    {d}
-                    <input
-                      type="number"
-                      required
-                      min={0}
-                      max={1440}
-                      name={d}
-                      defaultValue={profile.availability?.[i] ?? profile.goal}
-                    />
-                  </label>
-                ))}
+                {days
+                  .map((_, i) => days[(i + ui.p.firstDay) % 7])
+                  .map((d) => (
+                    <label key={d}>
+                      {ui.tr(d)}
+                      <input
+                        type="number"
+                        required
+                        min={0}
+                        max={1440}
+                        name={d}
+                        defaultValue={
+                          profile.availability?.[days.indexOf(d)] ??
+                          profile.goal
+                        }
+                      />
+                    </label>
+                  ))}
               </div>
               <label>
-                <input type="checkbox" name="follow" /> Use my daily goal
-                instead ({profile.goal} min every day)
+                <input type="checkbox" name="follow" />{" "}
+                {ui.tr("Use my daily goal instead (")}
+                {ui.num(profile.goal)} {ui.tr("min every day)")}{" "}
               </label>
             </>
           ) : (
             <>
               <label>
-                Task
+                {ui.tr("Task")}{" "}
                 <input
                   required
                   name="title"
                   defaultValue={task?.text}
                   maxLength={500}
                   pattern={String.raw`.*\S.*`}
-                  placeholder="Practice a guitar progression"
+                  placeholder={ui.tr("Practice a guitar progression")}
                 />
               </label>
               <div className={css.fields}>
                 <label>
-                  Minutes
+                  {ui.tr("Minutes")}{" "}
                   <input
                     type="number"
                     name="minutes"
@@ -459,19 +506,21 @@ export default function Planner() {
                   />
                 </label>
                 <label>
-                  Priority
+                  {ui.tr("Priority")}{" "}
                   <select
                     name="priority"
                     defaultValue={task?.priority ?? "Normal"}
                   >
                     {["High", "Normal", "Low"].map((p) => (
-                      <option key={p}>{p}</option>
+                      <option key={p} value={p}>
+                        {ui.tr(p)}
+                      </option>
                     ))}
                   </select>
                 </label>
                 <label>
-                  Earliest start
-                  <input
+                  {ui.tr("Earliest start")}{" "}
+                  <DateField
                     type="date"
                     required
                     name="earliest"
@@ -481,8 +530,8 @@ export default function Planner() {
                   />
                 </label>
                 <label>
-                  Deadline
-                  <input
+                  {ui.tr("Deadline")}{" "}
+                  <DateField
                     name="deadline"
                     type="date"
                     defaultValue={task?.deadline}
@@ -490,9 +539,9 @@ export default function Planner() {
                 </label>
               </div>
               <label>
-                Learning path
+                {ui.tr("Learning path")}{" "}
                 <select name="path" defaultValue={task?.path}>
-                  <option value="">Independent task</option>
+                  <option value="">{ui.tr("Independent task")}</option>
                   {profile.paths.map((p) => (
                     <option key={p.id} value={p.id}>
                       {p.title}
@@ -501,13 +550,13 @@ export default function Planner() {
                 </select>
               </label>
               <label>
-                Library document
+                {ui.tr("Library document")}{" "}
                 <select name="document" defaultValue={task?.document}>
-                  <option value="">None</option>
+                  <option value="">{ui.tr("None")}</option>
                   {task?.document &&
                     !docs.some((d) => d.id === task.document) && (
                       <option value={task.document}>
-                        Unavailable document
+                        {ui.tr("Unavailable document")}{" "}
                       </option>
                     )}
                   {docs.map((d) => (
@@ -518,11 +567,13 @@ export default function Planner() {
                   ))}
                 </select>
               </label>
-              {error && <p>{error}</p>}
+              {error && <p>{ui.tr(error)}</p>}
             </>
           )}
           <button disabled={pending} className={css.primary}>
-            {editor === "hours" ? "Save availability" : "Save task"}
+            {editor === "hours"
+              ? ui.tr("Save availability")
+              : ui.tr("Save task")}
           </button>
         </form>
       </dialog>

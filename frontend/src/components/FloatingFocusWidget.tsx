@@ -1,4 +1,5 @@
 "use client";
+import { useLanguage } from "@/context/Language";
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -12,6 +13,7 @@ function formatTime(totalSeconds: number): string {
 }
 
 export function FloatingFocusWidget() {
+  const ui = useLanguage();
   const pathname = usePathname();
   const timer = useFocusTimer();
 
@@ -20,26 +22,38 @@ export function FloatingFocusWidget() {
   // Map to your FocusTimerContextValue field names if different:
   // e.g., timer.secondsRemaining / timer.timeLeft and timer.running / timer.isActive
   const secondsLeft =
-    (timer as unknown as { secondsLeft?: number; secondsRemaining?: number; timeLeft?: number })
-      .secondsRemaining ??
-    (timer as unknown as { secondsLeft?: number; timeLeft?: number }).timeLeft ??
+    (
+      timer as unknown as {
+        secondsLeft?: number;
+        secondsRemaining?: number;
+        timeLeft?: number;
+      }
+    ).secondsRemaining ??
+    (timer as unknown as { secondsLeft?: number; timeLeft?: number })
+      .timeLeft ??
     (timer as unknown as { secondsLeft?: number }).secondsLeft ??
     0;
 
   const isRunning = Boolean(
-    (timer as unknown as { isRunning?: boolean; running?: boolean; isActive?: boolean })
-      .running ??
-      (timer as unknown as { isRunning?: boolean; isActive?: boolean }).isActive ??
-      (timer as unknown as { isRunning?: boolean }).isRunning
+    (
+      timer as unknown as {
+        isRunning?: boolean;
+        running?: boolean;
+        isActive?: boolean;
+      }
+    ).running ??
+    (timer as unknown as { isRunning?: boolean; isActive?: boolean })
+      .isActive ??
+    (timer as unknown as { isRunning?: boolean }).isRunning,
   );
 
   const mode = String(timer.mode ?? "focus");
   const modeLabel =
     mode === "focus"
-      ? "Focus"
+      ? ui.tr("Focus")
       : mode === "shortBreak" || mode === "short_break"
-      ? "Short Break"
-      : "Long Break";
+        ? ui.tr("Short Break")
+        : ui.tr("Long Break");
 
   const handleToggle = () => {
     const anyTimer = timer as unknown as {
@@ -74,7 +88,7 @@ export function FloatingFocusWidget() {
         onClick={handleToggle}
         className="rounded-full bg-[#2F4F3E] px-3 py-1 text-xs font-medium text-white hover:opacity-90"
       >
-        {isRunning ? "Pause" : "Start"}
+        {isRunning ? ui.tr("Pause") : ui.tr("Start")}
       </button>
     </div>
   );

@@ -1,4 +1,5 @@
 "use client";
+import { useLanguage } from "@/context/Language";
 
 import { useStudyData } from "@/lib/useStudyData";
 
@@ -12,6 +13,7 @@ import {
 } from "@/lib/api";
 
 export default function FlashcardsPage() {
+  const ui = useLanguage();
   const [dueCards, setDueCards] = useState<FlashcardDTO[]>([]);
   const [concepts, setConcepts] = useState<ConceptDTO[]>([]);
   const [currentIndex, setCurrentIndex] = useState<number>(0);
@@ -36,14 +38,14 @@ export default function FlashcardsPage() {
       ]);
       setDueCards(due);
       setConcepts(conceptList);
-      setConceptId((prev) =>
-        prev || (conceptList[0] ? String(conceptList[0].id) : "")
+      setConceptId(
+        (prev) => prev || (conceptList[0] ? String(conceptList[0].id) : ""),
       );
       setCurrentIndex(0);
       setRevealed(false);
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : "Failed to load flashcards"
+        err instanceof Error ? err.message : "Failed to load flashcards",
       );
     } finally {
       setLoading(false);
@@ -72,7 +74,7 @@ export default function FlashcardsPage() {
       await loadCards();
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : "Failed to create flashcard"
+        err instanceof Error ? err.message : "Failed to create flashcard",
       );
     } finally {
       setCreating(false);
@@ -92,7 +94,7 @@ export default function FlashcardsPage() {
       setRevealed(false);
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : "Failed to submit review rating"
+        err instanceof Error ? err.message : "Failed to submit review rating",
       );
     } finally {
       setReviewing(false);
@@ -104,13 +106,15 @@ export default function FlashcardsPage() {
       <header className="flex flex-wrap items-center justify-between gap-4 border-b border-stone-200 pb-4">
         <div>
           <h1 className="text-2xl font-bold text-stone-900">
-            Flashcards
+            {ui.tr("Flashcards")}{" "}
           </h1>
           <p className="text-sm text-stone-600">
-            {dueCards.length} due now
+            {ui.num(dueCards.length)} {ui.tr("due now")}{" "}
           </p>
         </div>
-        <Link className="account-action" href="/practice">Open practice →</Link>
+        <Link className="account-action" href="/practice">
+          {ui.tr("Open practice →")}
+        </Link>
       </header>
 
       {error && (
@@ -125,84 +129,113 @@ export default function FlashcardsPage() {
       {!hasToken ? (
         <div className="rounded-xl border border-stone-200 bg-white p-6 text-sm">
           <p className="mb-3 text-stone-700">
-            Sign in to review and create flashcards.
+            {ui.tr("Sign in to review and create flashcards.")}{" "}
           </p>
           <Link
             href="/login"
             className="inline-block rounded-lg bg-[#2F4F3E] px-4 py-2 text-white"
           >
-            Go to Sign In
+            {ui.tr("Go to Sign In")}{" "}
           </Link>
         </div>
       ) : loading ? (
-        <p className="text-sm text-stone-600">Loading flashcards...</p>
+        <p className="text-sm text-stone-600">
+          {ui.tr("Loading flashcards...")}
+        </p>
       ) : (
         <div className="grid gap-6 lg:grid-cols-3">
           <section className="space-y-4 rounded-xl border border-stone-200 bg-white p-6 lg:col-span-2">
             <h2 className="text-lg font-semibold text-stone-900">
-              Due for Review ({dueCards.length})
+              {ui.tr("Due for Review (")}
+              {ui.num(dueCards.length)})
             </h2>
 
             {!activeCard ? (
               <div className="rounded-xl border border-stone-200 bg-[#FAF7F2] p-8 text-center">
                 <p className="font-medium text-stone-800">
-                  All caught up for now.
+                  {ui.tr("All caught up for now.")}{" "}
                 </p>
                 <p className="mt-1 text-xs text-stone-500">
-                  Create a new flashcard on the right or return when cards are
-                  due.
+                  {ui.tr(
+                    "Create a new flashcard on the right or return when cards are due.",
+                  )}{" "}
                 </p>
               </div>
             ) : (
               <div key={activeCard.id} className="review-room">
                 <div className="flex flex-wrap justify-between gap-2 text-sm text-stone-600">
-                  <span>{activeCard.concept_title || "Concept " + activeCard.concept}</span>
-                  <span>{activeCard.review_count} reviews · {activeCard.interval_days}d interval</span>
+                  <span>
+                    {activeCard.concept_title ||
+                      ui.tr("Concept ") + activeCard.concept}
+                  </span>
+                  <span>
+                    {activeCard.review_count} {ui.tr("reviews ·")}{" "}
+                    {activeCard.interval_days}
+                    {ui.tr("d interval")}
+                  </span>
                 </div>
-                <button className="flip" type="button" aria-label={revealed ? "Show prompt" : "Show answer"}
-                  aria-pressed={revealed} onClick={() => setRevealed(!revealed)}>
+                <button
+                  className="flip"
+                  type="button"
+                  aria-label={
+                    revealed ? ui.tr("Show prompt") : ui.tr("Show answer")
+                  }
+                  aria-pressed={revealed}
+                  onClick={() => setRevealed(!revealed)}
+                >
                   <span className="flip-inner">
-                    <span className="face" aria-hidden={revealed}><small>Prompt</small>{activeCard.front}</span>
-                    <span className="face reverse" aria-hidden={!revealed}><small>Answer</small>{activeCard.back}</span>
+                    <span className="face" aria-hidden={revealed}>
+                      <small>{ui.tr("Prompt")}</small>
+                      {activeCard.front}
+                    </span>
+                    <span className="face reverse" aria-hidden={!revealed}>
+                      <small>{ui.tr("Answer")}</small>
+                      {activeCard.back}
+                    </span>
                   </span>
                 </button>
-                <p className="text-center text-sm text-stone-600" aria-live="polite">
-                  {revealed ? "How well did you remember it?" : "Tap the card to reveal the answer"}
+                <p
+                  className="text-center text-sm text-stone-600"
+                  aria-live="polite"
+                >
+                  {revealed
+                    ? ui.tr("How well did you remember it?")
+                    : ui.tr("Tap the card to reveal the answer")}
                 </p>
                 {revealed && (
                   <div className="ratings">
-                      <button
-                        type="button"
-                        disabled={reviewing}
-                        onClick={() => void handleRate(1)}
-                        className="rounded-lg border border-red-300 bg-red-50 px-3.5 py-2 text-xs font-medium text-red-800 hover:bg-red-100 disabled:opacity-50"
-                      >
-                        Again (1d)
-                      </button>
-                      <button
-                        type="button"
-                        disabled={reviewing}
-                        onClick={() => void handleRate(3)}
-                        className="rounded-lg border border-amber-300 bg-amber-50 px-3.5 py-2 text-xs font-medium text-amber-900 hover:bg-amber-100 disabled:opacity-50"
-                      >
-                        Hard
-                      </button>
-                      <button
-                        type="button"
-                        disabled={reviewing}
-                        onClick={() => void handleRate(4)}
-                        className="rounded-lg bg-[#2F4F3E] px-3.5 py-2 text-xs font-medium text-white hover:opacity-90 disabled:opacity-50"
-                      >
-                        Good
-                      </button>
-                      <button
-                        type="button"
-                        disabled={reviewing}
-                        onClick={() => void handleRate(5)}
-                        className="rounded-lg border border-emerald-600 bg-emerald-50 px-3.5 py-2 text-xs font-medium text-emerald-900 hover:bg-emerald-100 disabled:opacity-50"
-                      >
-                        Easy
-                      </button>
+                    <button
+                      type="button"
+                      disabled={reviewing}
+                      onClick={() => void handleRate(1)}
+                      className="rounded-lg border border-red-300 bg-red-50 px-3.5 py-2 text-xs font-medium text-red-800 hover:bg-red-100 disabled:opacity-50"
+                    >
+                      {ui.tr("Again (1d)")}{" "}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={reviewing}
+                      onClick={() => void handleRate(3)}
+                      className="rounded-lg border border-amber-300 bg-amber-50 px-3.5 py-2 text-xs font-medium text-amber-900 hover:bg-amber-100 disabled:opacity-50"
+                    >
+                      {ui.tr("Hard")}{" "}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={reviewing}
+                      onClick={() => void handleRate(4)}
+                      className="rounded-lg bg-[#2F4F3E] px-3.5 py-2 text-xs font-medium text-white hover:opacity-90 disabled:opacity-50"
+                    >
+                      {ui.tr("Good")}{" "}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={reviewing}
+                      onClick={() => void handleRate(5)}
+                      className="rounded-lg border border-emerald-600 bg-emerald-50 px-3.5 py-2 text-xs font-medium text-emerald-900 hover:bg-emerald-100 disabled:opacity-50"
+                    >
+                      {ui.tr("Easy")}{" "}
+                    </button>
                   </div>
                 )}
               </div>
@@ -211,12 +244,12 @@ export default function FlashcardsPage() {
 
           <aside className="space-y-4 rounded-xl border border-stone-200 bg-white p-5">
             <h2 className="text-base font-semibold text-stone-900">
-              New Flashcard
+              {ui.tr("New Flashcard")}{" "}
             </h2>
             <form onSubmit={handleCreateCard} className="space-y-3 text-sm">
               <div>
                 <label className="mb-1 block text-xs font-medium text-stone-700">
-                  Concept
+                  {ui.tr("Concept")}{" "}
                 </label>
                 <select
                   required
@@ -225,7 +258,7 @@ export default function FlashcardsPage() {
                   className="w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm"
                 >
                   {concepts.length === 0 ? (
-                    <option value="">Create a concept first</option>
+                    <option value="">{ui.tr("Create a concept first")}</option>
                   ) : (
                     concepts.map((c) => (
                       <option key={c.id} value={c.id}>
@@ -238,7 +271,7 @@ export default function FlashcardsPage() {
 
               <div>
                 <label className="mb-1 block text-xs font-medium text-stone-700">
-                  Front (Question / Cue)
+                  {ui.tr("Front (Question / Cue)")}{" "}
                 </label>
                 <textarea
                   required
@@ -252,14 +285,16 @@ export default function FlashcardsPage() {
 
               <div>
                 <label className="mb-1 block text-xs font-medium text-stone-700">
-                  Back (Answer / Definition)
+                  {ui.tr("Back (Answer / Definition)")}{" "}
                 </label>
                 <textarea
                   required
                   rows={3}
                   value={back}
                   onChange={(e) => setBack(e.target.value)}
-                  placeholder="Mutual exclusion, hold and wait, no preemption, circular wait."
+                  placeholder={ui.tr(
+                    "Mutual exclusion, hold and wait, no preemption, circular wait.",
+                  )}
                   className="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm"
                 />
               </div>
@@ -269,7 +304,7 @@ export default function FlashcardsPage() {
                 disabled={creating || concepts.length === 0}
                 className="w-full rounded-lg bg-[#2F4F3E] px-4 py-2 text-sm font-medium text-white hover:opacity-90 disabled:opacity-50"
               >
-                {creating ? "Saving..." : "Add Flashcard"}
+                {creating ? ui.tr("Saving...") : ui.tr("Add Flashcard")}
               </button>
             </form>
           </aside>

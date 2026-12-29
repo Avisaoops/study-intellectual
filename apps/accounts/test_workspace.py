@@ -95,3 +95,12 @@ class PlannerTests(APITestCase):
                      dict(tasks=[self.task, self.task]),
                      dict(tasks=[dict(self.task, deadline="2030-01-01")])):
             self.assertEqual(self.client.patch(self.url, data, format="json").status_code, 400)
+
+    def test_display_preferences(self):
+        prefs = dict(language="fa", calendar="persian", firstDay=5, clock="24",
+                     dateStyle="medium", size=115, motion=True, contrast=True,
+                     quote="ادامه بده", hidden=["recent"])
+        self.assertEqual(self.client.patch(self.url, {"preferences": prefs}, format="json").status_code, 200)
+        self.assertEqual(self.client.get(self.url).data["preferences"], prefs)
+        prefs["firstDay"] = 9
+        self.assertEqual(self.client.patch(self.url, {"preferences": prefs}, format="json").status_code, 400)

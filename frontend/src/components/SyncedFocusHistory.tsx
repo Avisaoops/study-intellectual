@@ -1,4 +1,5 @@
 "use client";
+import { useLanguage } from "@/context/Language";
 
 import { useStudyData } from "@/lib/useStudyData";
 
@@ -7,6 +8,7 @@ import Link from "next/link";
 import { focusApi, FocusSessionDTO } from "@/lib/api";
 
 export function SyncedFocusHistory() {
+  const ui = useLanguage();
   const [sessions, setSessions] = useState<FocusSessionDTO[]>([]);
   const [loading, setLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
@@ -19,7 +21,7 @@ export function SyncedFocusHistory() {
       setSessions(data);
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : "Failed to load focus sessions"
+        err instanceof Error ? err.message : "Failed to load focus sessions",
       );
     } finally {
       setLoading(false);
@@ -31,7 +33,7 @@ export function SyncedFocusHistory() {
   const focusOnlySessions = sessions.filter((s) => s.mode === "focus");
   const totalFocusMinutes = focusOnlySessions.reduce(
     (sum, s) => sum + s.duration_minutes,
-    0
+    0,
   );
 
   return (
@@ -39,10 +41,10 @@ export function SyncedFocusHistory() {
       <div className="flex items-center justify-between gap-2">
         <div>
           <h2 className="text-base font-semibold text-stone-900">
-            Synced Study Log
+            {ui.tr("Synced Study Log")}{" "}
           </h2>
           <p className="text-xs text-stone-500">
-            Completed sessions saved to your account
+            {ui.tr("Completed sessions saved to your account")}{" "}
           </p>
         </div>
 
@@ -53,7 +55,7 @@ export function SyncedFocusHistory() {
             disabled={loading}
             className="rounded-lg border border-stone-300 px-2.5 py-1 text-xs hover:bg-stone-100 disabled:opacity-50"
           >
-            {loading ? "Refreshing..." : "Refresh"}
+            {loading ? ui.tr("Refreshing...") : ui.tr("Refresh")}
           </button>
         )}
       </div>
@@ -64,9 +66,9 @@ export function SyncedFocusHistory() {
             href="/courses"
             className="font-medium text-[#2F4F3E] underline"
           >
-            Sign in with your API token
+            {ui.tr("Sign in with your API token")}{" "}
           </Link>{" "}
-          to sync completed Pomodoro sessions across devices.
+          {ui.tr("to sync completed Pomodoro sessions across devices.")}{" "}
         </div>
       ) : error ? (
         <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-xs text-red-700">
@@ -76,23 +78,28 @@ export function SyncedFocusHistory() {
         <>
           <div className="grid grid-cols-2 gap-3">
             <div className="rounded-lg bg-[#FAF7F2] p-3">
-              <div className="text-xs text-stone-500">Completed Sessions</div>
+              <div className="text-xs text-stone-500">
+                {ui.tr("Completed Sessions")}
+              </div>
               <div className="mt-1 text-xl font-semibold text-[#2F4F3E]">
-                {focusOnlySessions.length}
+                {ui.num(focusOnlySessions.length)}
               </div>
             </div>
             <div className="rounded-lg bg-[#FAF7F2] p-3">
-              <div className="text-xs text-stone-500">Total Focus Time</div>
+              <div className="text-xs text-stone-500">
+                {ui.tr("Total Focus Time")}
+              </div>
               <div className="mt-1 text-xl font-semibold text-[#2F4F3E]">
-                {totalFocusMinutes} min
+                {ui.num(totalFocusMinutes)} {ui.tr("min")}{" "}
               </div>
             </div>
           </div>
 
           {sessions.length === 0 ? (
             <p className="text-xs text-stone-500">
-              No synced sessions yet. Finish a Pomodoro block to log your first
-              session.
+              {ui.tr(
+                "No synced sessions yet. Finish a Pomodoro block to log your first session.",
+              )}{" "}
             </p>
           ) : (
             <ul className="max-h-64 space-y-2 overflow-y-auto pt-1 text-xs">
@@ -103,14 +110,14 @@ export function SyncedFocusHistory() {
                 >
                   <div>
                     <div className="font-medium text-stone-800">
-                      {session.label || "Focus Session"}
+                      {session.label || ui.tr("Focus Session")}
                     </div>
                     <div className="text-[11px] text-stone-500">
-                      {new Date(session.completed_at).toLocaleString()}
+                      {ui.stamp(new Date(session.completed_at))}
                     </div>
                   </div>
                   <span className="rounded-full bg-[#2F4F3E]/10 px-2.5 py-0.5 font-medium text-[#2F4F3E]">
-                    {session.duration_minutes}m
+                    {ui.num(session.duration_minutes)}m
                   </span>
                 </li>
               ))}

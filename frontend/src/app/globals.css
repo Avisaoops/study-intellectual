@@ -384,3 +384,48 @@ main.account-page h1 { font-size:clamp(32px,3.8vw,50px); line-height:1.12; color
 .paths dialog input { width:100% }
 .grove-side { gap:3px }
 .grove-side a:not(.grove-name) { font-size:clamp(15px,1.3vw,19px); padding:13px 10px; gap:11px }
+
+/* Locale, reading comfort and keyboard navigation */
+.skip-link{position:fixed;inset-block-start:5px;inset-inline-start:8px;z-index:200;background:var(--ink);color:var(--surface);padding:12px;border-radius:10px;transform:translateY(-160%)}
+.skip-link:focus{transform:none}
+:where(button,a,select,input,textarea,summary,[tabindex]):focus-visible{outline:3px solid var(--accent)!important;outline-offset:3px;box-shadow:0 0 0 3px var(--surface)!important}
+body .display-options{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:20px;display:grid;gap:14px;min-width:0}
+.display-options label{display:grid;min-width:0;gap:6px}
+.display-options select,.access-box .language-picker{border:1px solid var(--line);border-radius:10px;background:var(--paper);color:var(--ink);width:100%;padding:11px;min-width:0}
+.widget-options{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(180px,100%),1fr));gap:12px}
+.grove-top select{margin-left:0;margin-inline-start:0}
+.grove-top .language-picker{margin-inline-start:auto}
+.grove-hero blockquote{margin-bottom:14px;overflow-wrap:anywhere;max-width:60%;padding-inline-start:14px;border-inline-start:3px solid var(--accent)}
+.grove-grid:has(>section:only-child){grid-template-columns:1fr}
+.grove-grid:empty{display:none}
+main :is(input:not([type]),input[type=text],textarea,bdi,pre){unicode-bidi:plaintext}
+main :is(input[type=email],input[type=url],input[type=time],input[type=date],.font-mono){direction:ltr;unicode-bidi:isolate}
+main :is(h1,h2,h3,p,label,button,summary){overflow-wrap:anywhere}
+main table{width:100%;border-collapse:collapse}
+main th,main td{padding:8px;text-align:start;border-bottom:1px solid var(--line)}
+:root[lang=fa]{--display:'Vazirmatn Variable',Tahoma,sans-serif!important}
+html[lang=fa] body,html[lang=fa] body :is(main,nav,dialog,header,aside,button,input,textarea,option,select,summary,label,.skip-link),html[lang=fa] :is(main,nav) *{font-family:'Vazirmatn Variable',Tahoma,sans-serif!important;letter-spacing:normal!important;line-height:1.75}
+html[dir=rtl] .grove-side{inset:0 0 0 auto;border-right:0;border-left:1px solid var(--line)}
+html[dir=rtl] .grove-side [aria-current]{box-shadow:inset -3px 0 var(--accent)}
+html[dir=rtl] .study-tools a:after{right:auto;left:16px}
+html[dir=rtl] main .text-left{text-align:right}
+html[dir=rtl] main .text-right{text-align:left}
+html[dir=rtl] .grove-hero h1{line-height:1.4}
+html[dir=rtl] .grove-hero a svg{direction:ltr}
+html[dir=rtl] .bubble.mine{margin-right:auto;margin-left:0}
+@media(min-width:901px){
+html[dir=rtl] body:has(.grove-side){padding-left:0;padding-right:var(--rail)}
+}
+@media(min-width:701px){
+html[dir=rtl] .grove-hero,html[dir=rtl] main [class*="hero"],html[dir=rtl] main [class*="banner"]:not(.path-banner){background-image:linear-gradient(270deg,var(--paper) 0%,color-mix(in srgb,var(--paper) 86%,transparent) 25%,transparent 100%),var(--scene)}
+html[dir=rtl] main [class*="streak"]{right:auto;left:5%}
+}
+@media(max-width:700px){.grove-top strong{display:none}.grove-top .language-picker{max-width:26vw}.grove-top{flex-wrap:wrap}.grove-hero blockquote{max-width:100%}}
+html[data-scale="115"] body{zoom:1.15}
+html[data-scale="130"] body{zoom:1.3}
+html[data-contrast=true]:root{--ink:#071725!important;--muted:#233442!important;--accent:#004522!important;--line:#536359!important;--surface:white!important;--paper:#fff!important;--soft:#f1f5f9!important;--tint:#d7e6ea!important;--cta:#001831!important;--cta-text:white!important}
+html[data-contrast=true]:root:has([data-theme=dark]){--ink:#fff!important;--muted:#eef6ff!important;--line:#acc3d0!important;--surface:#08131c!important;--paper:#030912!important;--soft:#162534!important;--tint:#15334a!important;--accent:#9bfaca!important;--cta:#e9fff6!important;--cta-text:#001215!important}
+html[data-contrast=true] main :is([class*="hero"],[class*="banner"]){background:var(--surface)!important;color:var(--ink)!important}
+html[data-contrast=true] :is(button,input,select,textarea){border:1px solid currentColor}
+html[data-motion=true] *,html[data-motion=true] *::before,html[data-motion=true] *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}

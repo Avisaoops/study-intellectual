@@ -77,7 +77,26 @@ class LearningPath(Entry):
         return attrs
 
 
+class DisplayPreferences(serializers.Serializer):
+    language = serializers.ChoiceField(choices=("en", "fa"))
+    calendar = serializers.ChoiceField(choices=("gregory", "persian"))
+    firstDay = serializers.ChoiceField(choices=(0, 5, 6))
+    clock = serializers.ChoiceField(choices=("12", "24"))
+    dateStyle = serializers.ChoiceField(choices=("short", "medium", "long"))
+    size = serializers.ChoiceField(choices=(100, 115, 130))
+    motion = serializers.BooleanField()
+    contrast = serializers.BooleanField()
+    quote = serializers.CharField(max_length=280, allow_blank=True)
+    hidden = serializers.ListField(child=serializers.ChoiceField(
+        choices=("path", "tasks", "goals", "focus", "tools", "recent")), max_length=6)
+
+
 class Preferences(serializers.ModelSerializer):
+    def validate_preferences(self, value):
+        display = DisplayPreferences(data=value)
+        display.is_valid(raise_exception=True)
+        return dict(display.validated_data)
+
     availability = serializers.ListField(
         child=serializers.IntegerField(min_value=0, max_value=1440), required=False
     )
@@ -100,7 +119,7 @@ class Preferences(serializers.ModelSerializer):
         model = Workspace
         fields = ("username", "user_id", "display_name", "university", "major",
                   "semester", "preferred_time", "avatar", "goal", "theme", "dark",
-                  "onboarded", "tasks", "exams", "interests", "learning_goal", "paths", "availability")
+                  "onboarded", "tasks", "exams", "interests", "learning_goal", "paths", "availability", "preferences")
 
     def validate_paths(self, value):
         paths = LearningPath(data=value, many=True, max_length=100)

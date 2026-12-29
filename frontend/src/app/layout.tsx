@@ -1,9 +1,11 @@
+import { LanguageProvider } from "@/context/Language";
+import "@fontsource-variable/vazirmatn";
 import { FloatingFocusTimer } from "@/components/FloatingFocusTimer";
 
 import type { Metadata } from "next";
 import "./globals.css";
 
-import {AccountProvider} from "@/context/Account";
+import { AccountProvider } from "@/context/Account";
 import { Navbar } from "@/components/Navbar";
 import { FocusTimerProvider } from "@/context/FocusTimerContext";
 import { FocusSanctuaryProvider } from "@/context/FocusSanctuaryContext";
@@ -22,13 +24,15 @@ export default function RootLayout({
     <html lang="en">
       <body className="min-h-screen bg-[#FAF7F2] text-stone-900 antialiased">
         <AccountProvider>
-        <FocusTimerProvider>
-          <FocusSanctuaryProvider>
-            <Navbar />
-            {children}
-            <FloatingFocusTimer />
-          </FocusSanctuaryProvider>
-        </FocusTimerProvider>
+          <LanguageProvider>
+            <FocusTimerProvider>
+              <FocusSanctuaryProvider>
+                <Navbar />
+                {children}
+                <FloatingFocusTimer />
+              </FocusSanctuaryProvider>
+            </FocusTimerProvider>
+          </LanguageProvider>
         </AccountProvider>
       </body>
     </html>

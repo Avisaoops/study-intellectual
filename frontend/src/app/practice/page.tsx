@@ -1,5 +1,6 @@
 "use client";
-import {mastery} from "@/lib/insights";
+import { useLanguage, DateField } from "@/context/Language";
+import { mastery } from "@/lib/insights";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useAccount } from "@/context/Account";
@@ -88,6 +89,7 @@ function priority(a: Item, b: Item) {
   );
 }
 export default function Practice() {
+  const ui = useLanguage();
   const { profile, loading, save, pending } = useAccount();
   const { status, startPlanned, remainingMs } = useFocusTimer();
   const [items, setItems] = useState<Item[]>([]);
@@ -122,12 +124,12 @@ export default function Practice() {
     const tick = setInterval(() => setNow(Date.now()), 30000);
     return () => clearInterval(tick);
   }, []);
-  if (loading) return <main>Preparing your practice…</main>;
+  if (loading) return <main>{ui.tr("Preparing your practice…")}</main>;
   if (!profile)
     return (
       <main className="p-8">
         <Link className="account-action" href="/login">
-          Sign in to practice
+          {ui.tr("Sign in to practice")}{" "}
         </Link>
       </main>
     );
@@ -141,7 +143,8 @@ export default function Practice() {
       };
     })
     .sort((a, b) => Number(b.weak) - Number(a.weak) || a.percent - b.percent);
-  const title = groups.find((g) => g.id === topic)?.title || "All topics";
+  const title =
+    groups.find((g) => g.id === topic)?.title || ui.tr("All topics");
   const pool = items.filter((i) => topic === "all" || i.group === topic);
   const due = pool
     .filter((x) => x.due && Date.parse(x.due) <= now)
@@ -262,11 +265,12 @@ export default function Practice() {
           })
         }
       >
-        Start focus · {Math.min(25, limit * 2)} min
+        {ui.tr("Start focus ·")} {Math.min(25, limit * 2)} {ui.tr("min")}{" "}
       </button>
     ) : (
       <Link href="/focus">
-        Focus Space · {Math.ceil(remainingMs / 60000)} min ↗
+        {ui.tr("Focus Space ·")} {Math.ceil(remainingMs / 60000)}{" "}
+        {ui.tr("min ↗")}{" "}
       </Link>
     );
   const errorBox = error && (
@@ -278,7 +282,7 @@ export default function Practice() {
           void load();
         }}
       >
-        Reload practice
+        {ui.tr("Reload practice")}{" "}
       </button>
     </p>
   );
@@ -293,7 +297,7 @@ export default function Practice() {
               setRound(undefined);
             }}
           >
-            ← Practice
+            {ui.tr("← Practice")}{" "}
           </button>
           {timer}
         </div>
@@ -302,14 +306,14 @@ export default function Practice() {
           <section className={s.panel}>
             <div className={s.row}>
               <small>
-                {names[round.mode]} · {current.quiz || current.topic}
+                {ui.tr(names[round.mode])} · {current.quiz || current.topic}
               </small>
               <span>
-                {round.index + 1} / {round.items.length}
+                {ui.num(round.index + 1)} / {ui.num(round.items.length)}
               </span>
             </div>
             <progress
-              aria-label="Round progress"
+              aria-label={ui.tr("Round progress")}
               value={round.index + Number(!!feedback)}
               max={round.items.length}
             />
@@ -317,6 +321,11 @@ export default function Practice() {
               <>
                 <button
                   className={s.flip}
+                  aria-label={
+                    (flip ? ui.tr("Show question") : ui.tr("Reveal answer")) +
+                    " · " +
+                    (flip ? current.back : current.prompt)
+                  }
                   aria-pressed={flip}
                   onClick={() => turn(!flip)}
                 >
@@ -327,9 +336,11 @@ export default function Practice() {
                         aria-hidden={flip !== (i === 1)}
                         className={s.face}
                       >
-                        <small>{i ? "ANSWER" : "QUESTION"}</small>
+                        <small>{i ? ui.tr("ANSWER") : ui.tr("QUESTION")}</small>
                         <strong dir="auto">{text}</strong>
-                        <small>{i ? "Show question" : "Reveal answer"}</small>
+                        <small>
+                          {i ? ui.tr("Show question") : ui.tr("Reveal answer")}
+                        </small>
                       </span>
                     ))}
                   </span>
@@ -338,7 +349,7 @@ export default function Practice() {
                   <div className={s.ratings}>
                     {["Again", "Hard", "Good", "Easy"].map((v) => (
                       <button key={v} disabled={busy} onClick={() => submit(v)}>
-                        {v}
+                        {ui.tr(v)}
                       </button>
                     ))}
                   </div>
@@ -349,7 +360,7 @@ export default function Practice() {
                 <h2 dir="auto">{current.prompt}</h2>
                 {current.hint && (
                   <details>
-                    <summary>Hint</summary>
+                    <summary>{ui.tr("Hint")}</summary>
                     {current.hint}
                   </details>
                 )}
@@ -381,21 +392,22 @@ export default function Practice() {
                       rows={4}
                       value={response}
                       disabled={busy || !!feedback}
-                      aria-label="Your answer"
-                      placeholder="Write what you remember…"
+                      aria-label={ui.tr("Your answer")}
+                      placeholder={ui.tr("Write what you remember…")}
                       onChange={(e) => answer(e.target.value)}
                     />
                     {!feedback && (
                       <>
                         <small>
-                          Match the saved answer. Case, extra spaces and final
-                          sentence punctuation are ignored.
+                          {ui.tr(
+                            "Match the saved answer. Case, extra spaces and final sentence punctuation are ignored.",
+                          )}{" "}
                         </small>
                         <button
                           className={s.primary}
                           disabled={busy || !response.trim()}
                         >
-                          Check answer
+                          {ui.tr("Check answer")}{" "}
                         </button>
                       </>
                     )}
@@ -405,13 +417,17 @@ export default function Practice() {
             )}
             {feedback && (
               <div role="status" className={s.feedback}>
-                <h3>{feedback.correct ? "Recalled" : "Keep practicing"}</h3>
+                <h3>
+                  {feedback.correct
+                    ? ui.tr("Recalled")
+                    : ui.tr("Keep practicing")}
+                </h3>
                 {round.mode !== "review" && <p dir="auto">{feedback.answer}</p>}
                 {feedback.explanation && <p>{feedback.explanation}</p>}
                 {feedback.next_review && (
                   <p>
-                    Next review ·{" "}
-                    {new Date(feedback.next_review).toLocaleString()}
+                    {ui.tr("Next review ·")}{" "}
+                    {ui.stamp(new Date(feedback.next_review))}
                   </p>
                 )}
                 <button
@@ -422,17 +438,18 @@ export default function Practice() {
                   }}
                 >
                   {round.index + 1 === round.items.length
-                    ? "See results"
-                    : "Next →"}
+                    ? ui.tr("See results")
+                    : ui.tr("Next →")}
                 </button>
               </div>
             )}
           </section>
         ) : (
           <section className={s.hero}>
-            <small>ROUND COMPLETE</small>
+            <small>{ui.tr("ROUND COMPLETE")}</small>
             <h1>
-              {round.score} / {round.items.length} recalled
+              {ui.num(round.score)} / {ui.num(round.items.length)}{" "}
+              {ui.tr("recalled")}{" "}
             </h1>
             <div className={s.row}>
               {round.wrong.length > 0 && (
@@ -440,11 +457,12 @@ export default function Practice() {
                   className={s.primary}
                   onClick={() => begin("written", round.wrong)}
                 >
-                  Retry {round.wrong.length} mistakes
+                  {ui.tr("Retry")} {ui.num(round.wrong.length)}{" "}
+                  {ui.tr("mistakes")}{" "}
                 </button>
               )}
               <button onClick={() => setRound(undefined)}>
-                Back to practice
+                {ui.tr("Back to practice")}{" "}
               </button>
             </div>
           </section>
@@ -454,22 +472,22 @@ export default function Practice() {
   return (
     <main className={s.root}>
       <header className={s.hero}>
-        <small>DAILY PRACTICE</small>
+        <small>{ui.tr("DAILY PRACTICE")}</small>
         <h1>
           {!ready
-            ? "Practice"
+            ? ui.tr("Practice")
             : due.length
-              ? due.length + " due now"
-              : "All caught up"}
+              ? due.length + ui.tr(" due now")
+              : ui.tr("All caught up")}
         </h1>
         <p>
           {!ready
-            ? "Finding your cards…"
+            ? ui.tr("Finding your cards…")
             : due.length
-              ? "Start with missed cards, then the oldest reviews."
+              ? ui.tr("Start with missed cards, then the oldest reviews.")
               : next
-                ? "Next review · " + new Date(next).toLocaleString()
-                : "Create a flashcard to start spaced reviews."}
+                ? ui.tr("Next review · ") + ui.stamp(new Date(next))
+                : ui.tr("Create a flashcard to start spaced reviews.")}
         </p>
         <div className={s.row}>
           <button
@@ -477,7 +495,7 @@ export default function Practice() {
             disabled={!due.length}
             onClick={() => begin("review", due)}
           >
-            Review cards · {Math.min(limit, due.length)}
+            {ui.tr("Review cards ·")} {Math.min(limit, due.length)}
           </button>
           {timer}
         </div>
@@ -485,14 +503,14 @@ export default function Practice() {
       {errorBox}
       <div className={s.row}>
         <select
-          aria-label="Topic"
+          aria-label={ui.tr("Topic")}
           value={topic}
           onChange={(e) => {
             filter(e.target.value);
             notify(false);
           }}
         >
-          <option value="all">All topics</option>
+          <option value="all">{ui.tr("All topics")}</option>
           {groups.map((g) => (
             <option key={g.id} value={g.id}>
               {g.title}
@@ -500,21 +518,23 @@ export default function Practice() {
           ))}
         </select>
         <select
-          aria-label="Round size"
+          aria-label={ui.tr("Round size")}
           value={limit}
           onChange={(e) => setLimit(+e.target.value)}
         >
           {[5, 10, 20, 50].map((n) => (
             <option key={n} value={n}>
-              Up to {n} items
+              {ui.tr("Up to")} {ui.num(n)} {ui.tr("items")}{" "}
             </option>
           ))}
         </select>
         <button onClick={() => modal.current?.showModal()}>
-          ＋ Plan practice
+          {ui.tr("＋ Plan practice")}{" "}
         </button>
       </div>
-      {planned && <Link href="/planner">Saved to your planner →</Link>}
+      {planned && (
+        <Link href="/planner">{ui.tr("Saved to your planner →")}</Link>
+      )}
       <div className={s.grid}>
         {(
           [
@@ -529,19 +549,21 @@ export default function Practice() {
             disabled={!list.length}
             onClick={() => begin(mode, list)}
           >
-            <small>{list.length} available</small>
-            <strong>{name} →</strong>
-            {description}
+            <small>
+              {ui.num(list.length)} {ui.tr("available")}
+            </small>
+            <strong>{ui.tr(name)} →</strong>
+            {ui.tr(description)}
           </button>
         ))}
       </div>
       <div className={s.columns}>
         <section className={s.panel}>
-          <h2>Topic mastery</h2>
+          <h2>{ui.tr("Topic mastery")}</h2>
           <p>
-            Accuracy over the last five responses per item. Below 70% needs
-            attention. Mastery takes 85%, three responses and a successful
-            latest answer on every item.
+            {ui.tr(
+              "Accuracy over the last five responses per item. Below 70% needs attention. Mastery takes 85%, three responses and a successful latest answer on every item.",
+            )}{" "}
           </p>
           {groups.map((g) => (
             <button
@@ -558,49 +580,56 @@ export default function Practice() {
               <progress max={100} value={g.percent} />
               <small>
                 {!g.count
-                  ? "New"
+                  ? ui.tr("New")
                   : g.percent +
                     "% · " +
                     (g.weak
-                      ? "Needs attention"
+                      ? ui.tr("Needs attention")
                       : g.solid
-                        ? "Mastered"
-                        : "Learning")}
+                        ? ui.tr("Mastered")
+                        : ui.tr("Learning"))}
               </small>
             </button>
           ))}
           {!groups.length && (
             <p>
-              Start in Library. Open a document, choose ＋ Flashcard and save a
-              prompt and answer.
+              {ui.tr(
+                "Start in Library. Open a document, choose ＋ Flashcard and save a prompt and answer.",
+              )}{" "}
             </p>
           )}
         </section>
         <aside className={s.panel}>
-          <h2>Practice material</h2>
-          <Link href="/courses">Library notes →</Link>
-          <Link href="/flashcards">Create flashcards →</Link>
-          <Link href="/quizzes">Build a quiz →</Link>
+          <h2>{ui.tr("Practice material")}</h2>
+          <Link href="/courses">{ui.tr("Library notes →")}</Link>
+          <Link href="/flashcards">{ui.tr("Create flashcards →")}</Link>
+          <Link href="/quizzes">{ui.tr("Build a quiz →")}</Link>
           <p>
-            Multiple choice uses saved questions or two or more distinct short
-            card answers from the same space.
+            {ui.tr(
+              "Multiple choice uses saved questions or two or more distinct short card answers from the same space.",
+            )}{" "}
           </p>
           <p>
-            Only flashcard ratings change review dates. Extra quizzes and
-            retries update mastery.
+            {ui.tr(
+              "Only flashcard ratings change review dates. Extra quizzes and retries update mastery.",
+            )}{" "}
           </p>
         </aside>
       </div>
       {mistakes.length > 0 && (
         <section className={s.panel}>
-          <h2>Mistake review</h2>
+          <h2>{ui.tr("Mistake review")}</h2>
           {mistakes.map((i) => (
             <details key={key(i)}>
               <summary dir="auto">{i.prompt}</summary>
-              <p>Last response · {i.previous || "Again"}</p>
-              <p dir="auto">Answer · {i.back || i.correction}</p>
+              <p>
+                {ui.tr("Last response ·")} {i.previous || ui.tr("Again")}
+              </p>
+              <p dir="auto">
+                {ui.tr("Answer ·")} {i.back || i.correction}
+              </p>
               <button onClick={() => begin("written", [i])}>
-                Retry this item
+                {ui.tr("Retry this item")}{" "}
               </button>
             </details>
           ))}
@@ -631,11 +660,11 @@ export default function Practice() {
             }
           }}
         >
-          <h2>Plan practice</h2>
+          <h2>{ui.tr("Plan practice")}</h2>
           <p>{title}</p>
           <label>
-            Earliest start
-            <input
+            {ui.tr("Earliest start")}{" "}
+            <DateField
               type="date"
               name="day"
               required
@@ -644,7 +673,7 @@ export default function Practice() {
             />
           </label>
           <label>
-            Minutes
+            {ui.tr("Minutes")}{" "}
             <input
               name="minutes"
               type="number"
@@ -656,10 +685,10 @@ export default function Practice() {
           </label>
           <div className={s.row}>
             <button type="button" onClick={() => modal.current?.close()}>
-              Cancel
+              {ui.tr("Cancel")}{" "}
             </button>
             <button className={s.primary} disabled={pending}>
-              Add to planner
+              {ui.tr("Add to planner")}{" "}
             </button>
           </div>
         </form>
