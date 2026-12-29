@@ -222,3 +222,6 @@ REST_FRAMEWORK = {
         'rest_framework.permissions.IsAuthenticated',
     ],
 }
+
+# Private uploads are served through authenticated API views only.
+MEDIA_ROOT = BASE_DIR / "media"

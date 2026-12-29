@@ -1,5 +1,6 @@
 
 "use client";
+import Shelf from "./Shelf";
 
 import { useStudyData } from "@/lib/useStudyData";
 
@@ -248,7 +249,7 @@ export default function CoursesPage() {
 
   async function handleDeleteCourse(courseId: number) {
     const confirmed = window.confirm(
-      "Are you sure you want to delete this learning space?"
+      "Delete this space and all its documents, notes, topics and related cards permanently?"
     );
 
     if (!confirmed) return;
@@ -346,7 +347,7 @@ export default function CoursesPage() {
           </h1>
 
           <p className="text-sm text-stone-600">
-            Create and organize your learning spaces, topics, and linked concepts.
+            Keep your reading, notes and ideas together.
           </p>
         </div>
 
@@ -372,6 +373,9 @@ export default function CoursesPage() {
           Loading learning spaces...
         </p>
       ) : (
+        <>
+        {courses.length > 0 ? <Shelf courses={courses} initial={selectedCourseId ?? courses[0].id} /> : <p>Create your first learning space below to start adding documents and notes.</p>}
+        <h2 className="text-xl font-semibold">Organize learning spaces</h2>
         <div className="grid gap-6 md:grid-cols-3">
 
           {/* =================================
@@ -674,6 +678,7 @@ export default function CoursesPage() {
             )}
           </section>
         </div>
+        </>
       )}
     </main>
   );
