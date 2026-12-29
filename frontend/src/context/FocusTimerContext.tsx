@@ -26,7 +26,9 @@ export interface DailyStats {
   completedSessions: number;
 }
 
+type Planned = { title:string; minutes:number };
 interface PersistedTimerState {
+  planned?:Planned;
   mode: TimerMode;
   durations: TimerDurations;
   status: TimerStatus;
@@ -37,6 +39,8 @@ interface PersistedTimerState {
 }
 
 interface FocusTimerContextValue {
+  planned?:Planned;
+  startPlanned:(block:Planned)=>void;
   mode: TimerMode;
   durations: TimerDurations;
   status: TimerStatus;
@@ -126,6 +130,7 @@ export function FocusTimerProvider({
   const [durations, setDurations] =
     useState<TimerDurations>(DEFAULT_DURATIONS);
 
+  const [planned,setPlanned]=useState<Planned>();
   const [status, setStatus] = useState<TimerStatus>("idle");
 
   const [remainingMs, setRemainingMs] = useState<number>(
@@ -166,7 +171,8 @@ export function FocusTimerProvider({
     (
       expiredMode: TimerMode,
       currentDurations: TimerDurations,
-      endTs: number | null
+      endTs: number | null,
+      block?:Planned
     ) => {
       if (
         endTs &&
@@ -181,7 +187,7 @@ export function FocusTimerProvider({
 
       if (expiredMode === "focus") {
         const today = getTodayKey();
-        const addedMinutes = currentDurations.focus;
+        const addedMinutes = block?.minutes ?? currentDurations.focus;
         void syncCompletedSessionToBackend("focus", addedMinutes);
 
         setStatsByDate((prev) => {
@@ -204,6 +210,7 @@ export function FocusTimerProvider({
         });
       }
 
+      setPlanned(undefined);
       setStatus("idle");
       setTargetEndTimestamp(null);
 
@@ -229,6 +236,7 @@ export function FocusTimerProvider({
 
           const loadedMode = saved.mode || "focus";
 
+          setPlanned(saved.planned);
           setDurations(loadedDurations);
           setMode(loadedMode);
 
@@ -249,7 +257,7 @@ export function FocusTimerProvider({
               handleSessionExpired(
                 loadedMode,
                 loadedDurations,
-                saved.targetEndTimestamp
+                saved.targetEndTimestamp, saved.planned
               );
             } else {
               setStatus("running");
@@ -283,6 +291,7 @@ export function FocusTimerProvider({
     if (!isHydrated) return;
 
     const snapshot: PersistedTimerState = {
+      planned,
       mode,
       durations,
       status,
@@ -301,7 +310,7 @@ export function FocusTimerProvider({
       // Ignore storage quota errors
     }
   }, [
-    isHydrated, storageKey,
+    isHydrated, storageKey, planned,
     mode,
     durations,
     status,
@@ -324,7 +333,7 @@ export function FocusTimerProvider({
         handleSessionExpired(
           mode,
           durations,
-          targetEndTimestamp
+          targetEndTimestamp, planned
         );
       } else {
         setRemainingMs(diff);
@@ -356,7 +365,7 @@ export function FocusTimerProvider({
     targetEndTimestamp,
     mode,
     durations,
-    handleSessionExpired,
+    planned, handleSessionExpired,
   ]);
 
   // 6. Start timer
@@ -399,6 +408,7 @@ export function FocusTimerProvider({
 
   // 8. Reset timer
   const reset = useCallback(() => {
+    setPlanned(undefined);
     setStatus("idle");
     setTargetEndTimestamp(null);
 
@@ -410,6 +420,7 @@ export function FocusTimerProvider({
   // 9. Switch timer mode
   const switchMode = useCallback(
     (newMode: TimerMode) => {
+      setPlanned(undefined);
       setStatus("idle");
       setTargetEndTimestamp(null);
       setMode(newMode);
@@ -449,6 +460,18 @@ export function FocusTimerProvider({
   return (
     <FocusTimerContext.Provider
       value={{
+        planned,
+        startPlanned(block) {
+          if(status!=="idle") return;
+          const ms=block.minutes*60000;
+          completedEndTimestampRef.current=null;
+          setMode("focus");
+          setPlanned(block);
+          setRemainingMs(ms);
+          setTargetEndTimestamp(Date.now()+ms);
+          setStatus("running");
+          setIsFloatingHidden(false);
+        },
         mode,
         durations,
         status,

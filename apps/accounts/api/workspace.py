@@ -12,6 +12,18 @@ from apps.accounts.models import Workspace
 
 
 class Task(serializers.Serializer):
+    earliest = serializers.DateField(required=False)
+    deadline = serializers.DateField(required=False)
+    finished = serializers.DateField(required=False)
+    priority = serializers.ChoiceField(choices=["High", "Normal", "Low"], required=False)
+    path = serializers.UUIDField(required=False)
+    document = serializers.IntegerField(min_value=1, required=False)
+
+    def validate(self, attrs):
+        if attrs.get("deadline") and attrs.get("earliest", attrs["deadline"]) > attrs["deadline"]:
+            raise serializers.ValidationError("Deadline must be on or after the start.")
+        return attrs
+
     id = serializers.CharField(max_length=100)
     text = serializers.CharField(max_length=500)
     completed = serializers.BooleanField()
@@ -45,6 +57,7 @@ class Milestone(Entry):
 
 
 class Practice(Entry):
+    finished = serializers.DateField(required=False)
     completed = serializers.BooleanField()
     date = serializers.DateField()
     minutes = serializers.IntegerField(min_value=1, max_value=1440)
@@ -64,6 +77,15 @@ class LearningPath(Entry):
 
 
 class Preferences(serializers.ModelSerializer):
+    availability = serializers.ListField(
+        child=serializers.IntegerField(min_value=0, max_value=1440), required=False
+    )
+
+    def validate_availability(self, value):
+        if value and (len(value) != 7 or not any(value)):
+            raise serializers.ValidationError("Set minutes for the week with at least one study day.")
+        return value
+
     interests = serializers.ListField(child=serializers.CharField(max_length=60), max_length=12)
     username = serializers.ReadOnlyField(source="user.username")
     user_id = serializers.IntegerField(read_only=True)
@@ -77,7 +99,7 @@ class Preferences(serializers.ModelSerializer):
         model = Workspace
         fields = ("username", "user_id", "display_name", "university", "major",
                   "semester", "preferred_time", "avatar", "goal", "theme", "dark",
-                  "onboarded", "tasks", "exams", "interests", "learning_goal", "paths")
+                  "onboarded", "tasks", "exams", "interests", "learning_goal", "paths", "availability")
 
     def validate_paths(self, value):
         paths = LearningPath(data=value, many=True, max_length=100)
@@ -89,6 +111,8 @@ class Preferences(serializers.ModelSerializer):
     def validate_tasks(self, value):
         tasks = Task(data=value, many=True, max_length=1000)
         tasks.is_valid(raise_exception=True)
+        if len({t["id"] for t in tasks.validated_data}) != len(value):
+            raise serializers.ValidationError("Duplicate task ID.")
         return list(tasks.data)
 
     def validate_exams(self, value):

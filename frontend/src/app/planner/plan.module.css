@@ -1,0 +1,230 @@
+.planner {
+  max-width: 1180px;
+  margin: auto;
+  padding: clamp(12px, 3vw, 44px);
+  color: var(--ink);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+  font-size: 15px;
+  overflow-wrap: anywhere;
+  accent-color: var(--accent);
+}
+.hero,
+.panel,
+.notice,
+.modal {
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  padding: clamp(14px, 2.1vw, 30px);
+  min-width: 0;
+}
+.hero {
+  background:
+    linear-gradient(95deg, var(--surface) 5%, transparent 112%),
+    var(--scene) center 55% / cover;
+  padding: clamp(22px, 4vw, 48px);
+}
+.hero small {
+  font-weight: 700;
+  letter-spacing: 0.18em;
+}
+.hero h1 {
+  font-family: var(--display);
+  font-size: clamp(38px, 5vw, 68px);
+  line-height: 1.15;
+  margin: 10px 0;
+}
+.hero p {
+  margin-bottom: 20px;
+}
+.planner h2 {
+  font-family: var(--display);
+  font-size: clamp(21px, 2vw, 29px);
+  line-height: 1.25;
+}
+.row {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex-wrap: wrap;
+}
+.panel > .row,
+.modal .row {
+  justify-content: space-between;
+}
+.planner button,
+.planner input:not([type="checkbox"]),
+.planner select {
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  padding: 9px 13px;
+  border-radius: 12px;
+  max-width: 100%;
+  min-width: 0;
+}
+.planner button,
+.notice summary,
+.task {
+  cursor: pointer;
+}
+.planner button:hover,
+.planner button[aria-current="date"] {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+.planner button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.planner .primary {
+  background: var(--cta);
+  color: var(--cta-text);
+  font-weight: 600;
+}
+.week {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: clamp(3px, 1vw, 14px);
+  margin: 20px 0;
+}
+.week button {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  padding: 12px 2px 3px;
+  font-size: clamp(11px, 1vw, 14px);
+}
+.week button[aria-pressed="true"] {
+  background: var(--tint);
+  border-color: var(--accent);
+}
+.week strong {
+  font: 500 clamp(20px, 2vw, 32px) var(--display);
+}
+.week progress {
+  width: 75%;
+  min-width: 0;
+  height: 7px;
+}
+.week small,
+.planner a,
+.deadline {
+  color: var(--accent);
+  font-weight: 600;
+}
+.planner a:hover {
+  text-decoration: underline;
+}
+.columns {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: 20px;
+  align-items: start;
+}
+.panel article,
+.deadline,
+.empty {
+  padding: 18px 0 0;
+  border-top: 1px solid var(--line);
+  margin-top: 18px;
+}
+.panel article .row:not(:empty),
+.panel article p {
+  margin-top: 12px;
+}
+.panel article small,
+.empty,
+.columns aside p,
+.panel > .row small {
+  color: var(--muted);
+}
+.task {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 20px;
+  margin-top: 6px;
+  font-weight: 600;
+}
+.task input {
+  width: 20px;
+  height: 20px;
+  flex: none;
+}
+.task input:checked + span {
+  text-decoration: line-through;
+  opacity: 0.65;
+}
+.columns aside,
+.modal form {
+  display: grid;
+  gap: 16px;
+}
+.columns aside {
+  background: linear-gradient(145deg, var(--tint), var(--surface));
+  line-height: 1.6;
+}
+.notice {
+  padding: 15px 20px;
+  border-left: 5px solid var(--gold);
+}
+.notice p {
+  margin-top: 10px;
+}
+.modal {
+  margin: auto;
+  width: min(94vw, 540px);
+  max-height: 92dvh;
+}
+.modal::backdrop {
+  background: #12181199;
+}
+.modal form {
+  grid-template-columns: minmax(0, 1fr);
+}
+.modal label {
+  min-width: 0;
+}
+.modal input:not([type="checkbox"]),
+.modal select {
+  display: block;
+  width: 100%;
+  margin-top: 5px;
+  background: var(--paper);
+}
+.fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+@media (max-width: 850px) {
+  .columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .panel {
+    padding: 12px;
+  }
+  .week button {
+    border-radius: 8px;
+  }
+  .hero {
+    background-image:
+      linear-gradient(95deg, var(--surface), transparent 175%), var(--scene);
+  }
+}
+@media (max-width: 450px) {
+  .fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .week {
+    gap: 2px;
+  }
+  .week button {
+    font-size: 10px;
+    padding-inline: 0;
+  }
+}

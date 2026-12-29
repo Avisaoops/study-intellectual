@@ -34,7 +34,7 @@ const MODE_META: Record<TimerMode, { label: string; hint: string }> = {
 export function PomodoroStage() {
   const {
     mode,
-    durations,
+    durations, planned,
     status,
     remainingMs,
     todayStats,
@@ -61,7 +61,7 @@ export function PomodoroStage() {
   }
 
   const isDark = sanctuaryTheme === "dark";
-  const totalMs = durations[mode] * 60 * 1000;
+  const totalMs = (planned?.minutes ?? durations[mode]) * 60 * 1000;
   const progressPct =
     totalMs > 0
       ? Math.min(100, Math.max(0, ((totalMs - remainingMs) / totalMs) * 100))
@@ -210,7 +210,7 @@ export function PomodoroStage() {
       <div className="mt-8 grid grid-cols-1 items-center gap-8 lg:grid-cols-12">
         <div className="flex flex-col items-center text-center lg:col-span-7">
           <p className="text-xs font-semibold uppercase tracking-widest text-amber-700 dark:text-amber-400">
-            {MODE_META[mode].hint}
+            {planned?.title ?? MODE_META[mode].hint}
           </p>
 
           <div className="mt-4 font-mono text-6xl sm:text-7xl font-bold tracking-tight">

@@ -22,6 +22,8 @@ export type ImageDisplayMode = "card" | "backdrop";
 export type AmbientSoundType = "off" | "gentle_rain" | "warm_drone";
 
 export interface FocusTodo {
+  earliest?:string; deadline?:string; finished?:string;
+  priority?:"High"|"Normal"|"Low"; path?:string; document?:number;
   id: string;
   text: string;
   minutes?: number;
@@ -378,7 +380,7 @@ export function FocusSanctuaryProvider({
     if(text.trim())setTasks([...todos,{id:"todo-"+Date.now(),text:text.trim(),minutes,completed:false}]);
   }
   function toggleTodo(id:string){
-    setTasks(todos.map(t=>t.id===id?{...t,completed:!t.completed}:t));
+    setTasks(todos.map(t=>t.id===id?{...t,completed:!t.completed,finished:t.completed?undefined:new Date().toLocaleDateString("sv-SE")}:t));
   }
   function deleteTodo(id:string){setTasks(todos.filter(t=>t.id!==id))}
 

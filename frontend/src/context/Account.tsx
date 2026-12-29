@@ -5,6 +5,7 @@ import type {FocusTodo} from "./FocusSanctuaryContext";
 
 export const themes=["Botanical","Dark Academia","Minimal"];
 export type Profile={
+  availability?:number[];
   paths:import("@/lib/paths").Path[];interests:string[];learning_goal:string;
   username:string;user_id:number;display_name:string;university:string;major:string;
   semester:number|null;preferred_time:string|null;goal:number;theme:string;dark:boolean;

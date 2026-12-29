@@ -44,3 +44,5 @@ class Workspace(models.Model):
     interests = models.JSONField(default=list, blank=True)
     learning_goal = models.CharField(max_length=140, blank=True)
     paths = models.JSONField(default=list, blank=True)
+    # Monday through Sunday. An empty list follows the daily focus goal.
+    availability = models.JSONField(default=list, blank=True)

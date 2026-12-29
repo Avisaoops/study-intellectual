@@ -36,7 +36,7 @@ export default function LearningPaths(){
     else if(kind==="path")ok=await replace({...path,title,deadline:date});
     else if(kind==="resources")ok=await replace({...path,resources:put(path.resources,{...base,url:value("url")})});
     else if(kind==="milestones")ok=await replace({...path,milestones:put(path.milestones,{...base,date,completed})});
-    else if(date)ok=await replace({...path,sessions:put(path.sessions,{...base,date,minutes:Number(value("minutes")),completed})});
+    else if(date)ok=await replace({...path,sessions:put(path.sessions,{...base,date,minutes:Number(value("minutes")),completed,finished:path.sessions.find(s=>s.id===id)?.finished})});
     if(ok)modal.current?.close();
   }
   function remove(p:Path,group:Kind,key?:string){

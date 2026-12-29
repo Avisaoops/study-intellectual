@@ -316,6 +316,9 @@ export default function Shelf({
       const list = await apiFetch<Doc[]>(base);
       if (token === getAuthToken()) {
         setDocs(list);
+        const requested = Number(new URLSearchParams(location.search).get("document"));
+        const doc = list.find(item=>item.id===requested);
+        if(doc) edit({doc,card:false});
         setStatus("");
       }
     } catch (e) {

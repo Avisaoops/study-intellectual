@@ -75,3 +75,23 @@ class WorkspaceTests(APITestCase):
         response = self.client.patch(self.url, data, format="json")
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.data["exams"], data["exams"])
+
+class PlannerTests(APITestCase):
+    def setUp(self):
+        self.url = "/api/auth/workspace/"
+        self.client.force_authenticate(User.objects.create_user("planner"))
+        self.task = dict(id="1", text="Learn", completed=False, minutes=30,
+                         earliest="2031-02-01", deadline="2031-02-03", priority="High",
+                         document=3, path="00000000-0000-4000-8000-000000000001")
+
+    def test_schedule(self):
+        data = dict(tasks=[self.task], availability=[0, 60, 90, 30, 45, 0, 0])
+        self.assertEqual(self.client.patch(self.url, data, format="json").status_code, 200)
+        for key, value in data.items():
+            self.assertEqual(self.client.get(self.url).data[key], value)
+
+    def test_invalid_schedule(self):
+        for data in (dict(availability=[0]*7), dict(availability=[30]),
+                     dict(tasks=[self.task, self.task]),
+                     dict(tasks=[dict(self.task, deadline="2030-01-01")])):
+            self.assertEqual(self.client.patch(self.url, data, format="json").status_code, 400)

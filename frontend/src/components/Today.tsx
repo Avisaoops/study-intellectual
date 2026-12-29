@@ -1,4 +1,5 @@
 "use client";
+import {schedule as buildSchedule} from "@/lib/planner";
 import {useAccount} from "@/context/Account";
 import {completion,dateLabel,toggleSession} from "@/lib/paths";
 import Link from "next/link";
@@ -10,7 +11,7 @@ type Goal = {name:string;date:string|null;completed?:boolean};
 const dateKey = (date:Date) => date.toLocaleDateString("sv-SE");
 
 export function Today({name}:{name:string}) {
-  const {todos,addTodo,toggleTodo,deleteTodo} = useFocusSanctuary();
+  const {todos:allTasks,addTodo,toggleTodo,deleteTodo} = useFocusSanctuary();
   const {todayStats,durations,status,mode,start} = useFocusTimer();
   const [now,setNow] = useState<Date>();
   const [edit,setEdit] = useState("task");
@@ -44,10 +45,11 @@ export function Today({name}:{name:string}) {
   const upcoming=[...plan.exams].sort((a,b)=>Number(!!a.completed)-Number(!!b.completed)||(a.date||"9999").localeCompare(b.date||"9999"));
   const paths=profile?.paths??[];
   const active=paths.find(p=>!p.milestones.length||p.milestones.some(m=>!m.completed));
-  const schedule=paths.flatMap(path=>path.sessions.map(session=>({path,session})))
-    .sort((a,b)=>a.session.date.localeCompare(b.session.date));
-  const due=schedule.filter(({session:s})=>s.date===current||(!s.completed&&s.date<current));
-  const next=schedule.find(({session:s})=>!s.completed&&s.date>current);
+  const blocks=profile&&current?buildSchedule(profile,current).blocks:[];
+  const todays=blocks.filter(b=>b.date===current);
+  const todos=profile?todays.flatMap(b=>b.task?[b.task]:[]):allTasks;
+  const due=todays.flatMap(b=>b.path&&b.session?[{path:b.path,session:b.session}]:[]);
+  const next=blocks.find(b=>!b.done&&b.date>current);
   const total=todos.length+due.length;
   const done=todos.filter(t=>t.completed).length+due.filter(t=>t.session.completed).length;
   const action=status==="running"?"Return to timer":status==="paused"?"Resume timer":mode==="focus"?"Start focus":"Start break";
@@ -84,7 +86,7 @@ export function Today({name}:{name:string}) {
           <button aria-label={"Remove "+t.text} onClick={()=>deleteTodo(t.id)}>×</button>
         </div>)}
         <button className="add-task" onClick={()=>show("task")}>＋ Add task</button>
-        {next&&<Link className="next-up" href={"/paths#path-"+next.path.id}>Next practice · {dateLabel(next.session.date)} · {next.session.title}</Link>}
+        {profile&&<Link className="next-up" href="/planner">{next?"Next · "+dateLabel(next.date)+" · "+next.title:"Open weekly planner →"}</Link>}
       </section>
       <section className="grove-box">
         <header><h2>Goals &amp; deadlines</h2><button aria-label="Add goal" onClick={()=>show("target")}>＋</button></header>

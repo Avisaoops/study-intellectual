@@ -1,5 +1,5 @@
 export type Milestone={id:string;title:string;completed:boolean;date:string|null};
-export type Session=Milestone & {minutes:number;date:string};
+export type Session=Milestone & {minutes:number;date:string;finished?:string};
 export type Resource={id:string;title:string;url:string};
 export type Path={
   id:string;title:string;deadline:string|null;
@@ -20,5 +20,5 @@ export function dateLabel(date:string|null){
 }
 export function toggleSession(paths:Path[],id:string,key:string){
   return paths.map(path=>path.id!==id?path:{...path,sessions:path.sessions.map(item=>
-    item.id===key?{...item,completed:!item.completed}:item)});
+    item.id===key?{...item,completed:!item.completed,finished:item.completed?undefined:new Date().toLocaleDateString("sv-SE")}:item)});
 }
