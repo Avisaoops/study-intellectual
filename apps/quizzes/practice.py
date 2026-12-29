@@ -85,7 +85,7 @@ def submit(request):
 @permission_classes([IsAuthenticated])
 def practice(request):
     history = defaultdict(list)
-    results = PracticeResult.objects.filter(user=request.user).annotate(
+    results = PracticeResult.objects.filter(user=request.user, archived_key="").annotate(
         position=Window(RowNumber(), partition_by=[F("card_id"), F("question_id")],
                         order_by=F("id").desc())
     ).filter(position__lte=5).values_list(
@@ -126,4 +126,7 @@ def practice(request):
                    if (label := getattr(question, "option_" + key.lower()))]
         add("question", question, topic, course, prompt=question.text, options=options,
             hint=question.hint, quiz=quiz.title)
+    if request.query_params.get("summary") == "1":
+        fields = ("group", "topic", "course", "hits", "mistake", "due")
+        return Response([{k: item.get(k) for k in fields} for item in items])
     return Response(items)

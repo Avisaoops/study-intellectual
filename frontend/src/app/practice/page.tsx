@@ -1,4 +1,5 @@
 "use client";
+import {mastery} from "@/lib/insights";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useAccount } from "@/context/Account";
@@ -79,21 +80,6 @@ function choices(x: Item, items: Item[]) {
     if (options.length === 4) break;
   }
   return shuffle(options);
-}
-function mastery(items: Item[]) {
-  const hits = items.flatMap((i) => i.hits);
-  const percent = hits.length
-    ? Math.round((hits.reduce((a, b) => a + b, 0) / hits.length) * 100)
-    : 0;
-  return {
-    percent,
-    count: hits.length,
-    weak: hits.length > 0 && percent < 70,
-    solid:
-      percent >= 85 &&
-      hits.length >= 3 &&
-      items.every((i) => i.hits.length && !i.mistake),
-  };
 }
 function priority(a: Item, b: Item) {
   return (

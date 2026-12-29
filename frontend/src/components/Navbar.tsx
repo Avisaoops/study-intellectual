@@ -13,7 +13,7 @@ const links = [
   ["/focus","Focus Space","M12 22v-6Q2 16 2 6q10 0 10 10Q12 3 22 3q0 11-10 12"],
   ["/practice","Practice","M2 7l10-5 10 5-10 5ZM2 12l10 5 10-5M2 17l10 5 10-5"],
   ["/planner","Planner","M3 5h18v16H3ZM3 10h18M7 2v5m10-5v5M7 14h1m4 0h1m4 0h1M7 18h1m4 0h1"],
-  ["/#insights","Insights","M3 21V10h4v11Zm7 0V3h4v18Zm7 0V6h4v15Z"],
+  ["/insights","Insights","M3 21V10h4v11Zm7 0V3h4v18Zm7 0V6h4v15Z"],
 ];
 const styles = ["Botanical","Dark Academia","Minimal"];
 

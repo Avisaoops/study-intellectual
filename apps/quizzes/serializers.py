@@ -75,8 +75,10 @@ class QuizSerializer(serializers.ModelSerializer):
 
 
 class QuizAttemptSerializer(serializers.ModelSerializer):
+    quiz = serializers.PrimaryKeyRelatedField(queryset=Quiz.objects.all())
     quiz_title = serializers.CharField(
         source="quiz.title",
+        default="Deleted quiz",
         read_only=True
     )
 

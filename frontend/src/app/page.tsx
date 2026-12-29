@@ -80,6 +80,7 @@ export default function DashboardPage() {
       <section id="practice">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
           <h2 className="study-title">Practice &amp; library</h2>
+          <Link href="/insights" className="text-sm font-medium">Learning insights →</Link>
           <Link href="/knowledge-graph" className="text-sm font-medium text-[#285643] hover:underline">Knowledge graph →</Link>
         </div>
         <div className="study-tools">

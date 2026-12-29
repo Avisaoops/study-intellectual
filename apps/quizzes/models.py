@@ -4,6 +4,8 @@ from django.conf import settings
 from django.contrib.auth.models import User
 from django.core.exceptions import ValidationError
 from django.db import models
+from django.dispatch import receiver
+from django.db.models.signals import pre_delete
 from django.utils import timezone
 
 from apps.courses.models import Course, Topic
@@ -143,7 +145,7 @@ class QuizAttempt(models.Model):
     )
     quiz = models.ForeignKey(
         Quiz,
-        on_delete=models.CASCADE,
+        on_delete=models.SET_NULL, null=True,
         related_name='attempts'
     )
     score = models.FloatField(default=0.0)
@@ -152,7 +154,7 @@ class QuizAttempt(models.Model):
     completed_at = models.DateTimeField(null=True, blank=True)
 
     def __str__(self):
-        return f"{self.user.username} — {self.quiz.title} ({self.score}%)"
+        return f"{self.user.username} — {self.quiz.title if self.quiz_id else 'Deleted quiz'} ({self.score}%)"
 
 
 
@@ -161,8 +163,10 @@ class QuizAttempt(models.Model):
 class PracticeResult(models.Model):
     """One scored response, tied to the learner and the original item."""
     user = models.ForeignKey(User, on_delete=models.CASCADE)
-    card = models.ForeignKey("flashcards.Flashcard", null=True, on_delete=models.CASCADE)
-    question = models.ForeignKey(Question, null=True, on_delete=models.CASCADE)
+    card = models.ForeignKey("flashcards.Flashcard", null=True, on_delete=models.SET_NULL)
+    question = models.ForeignKey(Question, null=True, on_delete=models.SET_NULL)
+    archived_key = models.CharField(max_length=32, blank=True)
+    archived_topic = models.CharField(max_length=420, blank=True)
     mode = models.CharField(max_length=12)
     correct = models.BooleanField()
     response = models.TextField(blank=True)
@@ -172,6 +176,29 @@ class PracticeResult(models.Model):
         ordering = ["-pk"]
         constraints = [models.CheckConstraint(
             condition=(models.Q(card__isnull=False, question__isnull=True) |
-                       models.Q(card__isnull=True, question__isnull=False)),
-            name="one_practice_source",
+                       models.Q(card__isnull=True, question__isnull=False) |
+                       (models.Q(card__isnull=True, question__isnull=True) & ~models.Q(archived_key=""))),
+            name="practice_source_or_archive",
         )]
+
+
+def topic_label(topic, course):
+    return f"{topic.course.title} · {topic.title}" if topic else f"{course.title} · General"
+
+
+@receiver(pre_delete, sender="flashcards.Flashcard")
+@receiver(pre_delete, sender=Question)
+def archive_results(sender, instance, using, **kwargs):
+    # The collector clears the FK after pre_delete, inside the same transaction.
+    if sender is Question:
+        quiz = instance.quiz
+        topic = quiz.topic or (quiz.concept.topic if quiz.concept_id else None)
+        label = topic_label(topic, quiz.course) if topic or quiz.course_id else "Deleted quiz"
+        lookup = {"question_id": instance.pk}
+        key = f"q{instance.pk}"
+    else:
+        label = topic_label(instance.concept.topic, None)
+        lookup = {"card_id": instance.pk}
+        key = f"f{instance.pk}"
+    PracticeResult.objects.using(using).filter(**lookup).update(
+        response="", archived_key=key, archived_topic=label)

@@ -92,7 +92,7 @@ export interface QuizDTO {
 
 export interface QuizAttemptDTO {
   id: number;
-  quiz: number;
+  quiz: number | null;
   quiz_title?: string;
   score: number;
   completed: boolean;
