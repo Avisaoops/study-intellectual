@@ -1,5 +1,8 @@
 
 from django.utils import timezone
+from django.db import transaction
+from .models import PracticeResult
+from .practice import questions
 
 from rest_framework import (
     permissions,
@@ -103,8 +106,28 @@ class QuizAttemptViewSet(viewsets.ModelViewSet):
             .select_related("quiz")
         )
 
+    @transaction.atomic
     def perform_create(self, serializer):
-        serializer.save(user=self.request.user)
+        answers = self.request.data.get("answers")
+        if answers is None:
+            serializer.save(user=self.request.user)
+            return
+        quiz = serializer.validated_data["quiz"]
+        items = list(questions(self.request.user).filter(quiz=quiz))
+        if not items or not isinstance(answers, dict):
+            raise serializers.ValidationError("Choose a quiz and answer every question.")
+        results = []
+        for item in items:
+            key = answers.get(str(item.pk))
+            if key not in ("A", "B", "C", "D") or not getattr(item, "option_" + key.lower()):
+                raise serializers.ValidationError("Choose a valid answer for every question.")
+            results.append(PracticeResult(
+                user=self.request.user, question=item, mode="choice",
+                response=getattr(item, "option_" + key.lower()), correct=key == item.correct_option,
+            ))
+        score = round(100 * sum(r.correct for r in results) / len(results), 1)
+        serializer.save(user=self.request.user, score=score, completed=True)
+        PracticeResult.objects.bulk_create(results)
 
 
 class FlashcardViewSet(viewsets.ModelViewSet):
@@ -125,8 +148,11 @@ class FlashcardViewSet(viewsets.ModelViewSet):
         serializer.save(user=self.request.user)
 
     @action(detail=True, methods=["post"])
+    @transaction.atomic
     def review(self, request, pk=None):
-        card = self.get_object()
+        from django.shortcuts import get_object_or_404
+        card = get_object_or_404(Flashcard.objects.select_for_update(), pk=pk,
+                                 user=request.user, next_review__lte=timezone.now())
 
         quality = request.data.get("quality", 4)
 
@@ -154,6 +180,8 @@ class FlashcardViewSet(viewsets.ModelViewSet):
             )
 
         card.apply_sm2_rating(quality)
+        PracticeResult.objects.create(user=request.user, card=card, mode="review",
+                                      response=card.last_rating.title(), correct=quality >= 3)
 
         return Response(
             FlashcardSerializer(card).data,

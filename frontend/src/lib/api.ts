@@ -386,6 +386,7 @@ export const quizzesApi = {
   submitAttempt: (payload: {
     quiz: number;
     score: number;
+    answers?: Record<number, QuestionOptionKey>;
     completed?: boolean;
   }) =>
     apiFetch<QuizAttemptDTO>("/quiz-attempts/", {

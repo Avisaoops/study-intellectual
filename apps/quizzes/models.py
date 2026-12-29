@@ -156,3 +156,22 @@ class QuizAttempt(models.Model):
 
 
 
+
+
+class PracticeResult(models.Model):
+    """One scored response, tied to the learner and the original item."""
+    user = models.ForeignKey(User, on_delete=models.CASCADE)
+    card = models.ForeignKey("flashcards.Flashcard", null=True, on_delete=models.CASCADE)
+    question = models.ForeignKey(Question, null=True, on_delete=models.CASCADE)
+    mode = models.CharField(max_length=12)
+    correct = models.BooleanField()
+    response = models.TextField(blank=True)
+    created = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-pk"]
+        constraints = [models.CheckConstraint(
+            condition=(models.Q(card__isnull=False, question__isnull=True) |
+                       models.Q(card__isnull=True, question__isnull=False)),
+            name="one_practice_source",
+        )]

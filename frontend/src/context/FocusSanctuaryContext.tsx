@@ -22,6 +22,7 @@ export type ImageDisplayMode = "card" | "backdrop";
 export type AmbientSoundType = "off" | "gentle_rain" | "warm_drone";
 
 export interface FocusTodo {
+  practice?:string;
   earliest?:string; deadline?:string; finished?:string;
   priority?:"High"|"Normal"|"Low"; path?:string; document?:number;
   id: string;

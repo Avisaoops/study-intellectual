@@ -68,7 +68,7 @@ export default function DashboardPage() {
 
   const tools = [
     ["/courses", "Learning spaces", "Organize topics and concepts", courses.length + (courses.length === 1 ? " space" : " spaces"), "M3 4q5-1 9 2 4-3 9-2v15q-5-1-9 2-4-3-9-2ZM12 6v15"],
-    ["/flashcards", "Flashcards", "Review what you’ve learned", dueCards.length + " due now", "M3 8h16v13H3zM6 4h16v13M7 13h8M7 16h5"],
+    ["/practice", "Practice", "Review what you’ve learned", dueCards.length + " due now", "M3 8h16v13H3zM6 4h16v13M7 13h8M7 16h5"],
     ["/quizzes", "Quizzes", "Test your understanding", averageQuizScore === null ? "No attempts yet" : averageQuizScore + "% average", "M5 3h14v18H5zM8 11l3 3 5-6M9 17h6"],
     ["/ai-tutor", "Study tutor", "Talk through a concept", sessions.length + (sessions.length === 1 ? " session" : " sessions"), "M3 4h18v13H9l-6 4ZM7 9h10M7 12h6"],
   ];

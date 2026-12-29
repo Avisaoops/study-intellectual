@@ -337,6 +337,7 @@ export default function Planner() {
                   {doc && (
                     <a href={"/courses?document=" + doc.id}>{doc.title} ↗</a>
                   )}
+                  {b.task?.practice && <a href={"/practice?topic="+encodeURIComponent(b.task.practice)}>Open practice ↗</a>}
                   {b.task?.document && !doc && (
                     <span>Document unavailable</span>
                   )}

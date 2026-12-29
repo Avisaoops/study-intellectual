@@ -364,6 +364,7 @@ export default function Shelf({
         <div>
           <small>PERSONAL COLLECTION</small>
           <h2>My bookshelf</h2>
+          <a href="/practice" className="underline">Practice your cards →</a>
           <p>
             {docs.length} saved ·{" "}
             {docs.filter((d) => d.progress === 100).length} finished
@@ -494,7 +495,7 @@ export default function Shelf({
           courses={courses}
           close={() => edit(undefined)}
           save={(item) => {
-            if (editor.card) setStatus("Card created. Find it in Flashcards.");
+            if (editor.card) setStatus("Card created. Ready for practice.");
             else {
               setStatus("");
               setDocs((items) => [

@@ -11,7 +11,7 @@ const links = [
   ["/courses","Library","M2 4q5-2 10 2 5-4 10-2v16q-5-2-10 1-5-3-10-1ZM12 6v15"],
   ["/paths","Learning paths","M4 20h4a4 4 0 0 0 0-8H6a4 4 0 0 1 0-8h14M16 1l4 3-4 3M2 20h2"],
   ["/focus","Focus Space","M12 22v-6Q2 16 2 6q10 0 10 10Q12 3 22 3q0 11-10 12"],
-  ["/#practice","Practice","M2 7l10-5 10 5-10 5ZM2 12l10 5 10-5M2 17l10 5 10-5"],
+  ["/practice","Practice","M2 7l10-5 10 5-10 5ZM2 12l10 5 10-5M2 17l10 5 10-5"],
   ["/planner","Planner","M3 5h18v16H3ZM3 10h18M7 2v5m10-5v5M7 14h1m4 0h1m4 0h1M7 18h1m4 0h1"],
   ["/#insights","Insights","M3 21V10h4v11Zm7 0V3h4v18Zm7 0V6h4v15Z"],
 ];

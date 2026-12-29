@@ -192,6 +192,7 @@ export default function QuizzesPage() {
       const savedAttempt = await quizzesApi.submitAttempt({
         quiz: activeQuiz.id,
         score: percentage,
+        answers,
         completed: true,
       });
       setLastResult({ correctCount, total, percentage });
@@ -225,6 +226,7 @@ export default function QuizzesPage() {
             Create quizzes, practice A/B/C/D or True/False questions, and track scores.
           </p>
         </div>
+        <Link className="account-action" href="/practice">Open practice →</Link>
       </header>
 
       {error && (

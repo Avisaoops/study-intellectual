@@ -110,6 +110,7 @@ export default function FlashcardsPage() {
             {dueCards.length} due now
           </p>
         </div>
+        <Link className="account-action" href="/practice">Open practice →</Link>
       </header>
 
       {error && (

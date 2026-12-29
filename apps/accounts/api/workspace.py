@@ -12,6 +12,7 @@ from apps.accounts.models import Workspace
 
 
 class Task(serializers.Serializer):
+    practice = serializers.CharField(max_length=32, required=False)
     earliest = serializers.DateField(required=False)
     deadline = serializers.DateField(required=False)
     finished = serializers.DateField(required=False)
