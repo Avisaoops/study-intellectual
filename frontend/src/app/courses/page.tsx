@@ -3,22 +3,18 @@
 
 import { useStudyData } from "@/lib/useStudyData";
 
+import Link from "next/link";
 import React, { useCallback, useState } from "react";
 import {
-  clearAuthToken,
   conceptsApi,
   ConceptDTO,
   coursesApi,
   CourseDTO,
-  loginWithToken,
   TopicDTO,
   topicsApi,
 } from "@/lib/api";
 
 export default function CoursesPage() {
-  const [username, setUsername] = useState<string>("");
-  const [password, setPassword] = useState<string>("");
-  const [authLoading, setAuthLoading] = useState<boolean>(false);
 
   const [finished, setFinished] = useState<number[]>([]);
   const [courses, setCourses] = useState<CourseDTO[]>([]);
@@ -113,7 +109,7 @@ export default function CoursesPage() {
         }
       } catch (err) {
         setError(
-          err instanceof Error ? err.message : "Failed to load courses"
+          err instanceof Error ? err.message : "Failed to load learning spaces"
         );
       } finally {
         setLoading(false);
@@ -127,36 +123,6 @@ export default function CoursesPage() {
   // ==============================
 
   const hasToken = useStudyData(loadCourses);
-
-  // ==============================
-  // Authentication
-  // ==============================
-
-  async function handleLogin(e: React.FormEvent) {
-    e.preventDefault();
-
-    setAuthLoading(true);
-    setError(null);
-
-    try {
-      await loginWithToken(username, password);
-
-      setPassword("");
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Login failed");
-    } finally {
-      setAuthLoading(false);
-    }
-  }
-
-  function handleLogout() {
-    clearAuthToken();
-
-    setCourses([]);
-    setConcepts([]);
-    setSelectedCourseId(null);
-    setSelectedTopicId(null);
-  }
 
   // ==============================
   // Selection
@@ -203,7 +169,7 @@ export default function CoursesPage() {
       await loadCourses(created.id);
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : "Failed to create course"
+        err instanceof Error ? err.message : "Failed to create learning space"
       );
     } finally {
       setCreatingCourse(false);
@@ -282,7 +248,7 @@ export default function CoursesPage() {
 
   async function handleDeleteCourse(courseId: number) {
     const confirmed = window.confirm(
-      "Are you sure you want to delete this course?"
+      "Are you sure you want to delete this learning space?"
     );
 
     if (!confirmed) return;
@@ -302,7 +268,7 @@ export default function CoursesPage() {
       }
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : "Failed to delete course"
+        err instanceof Error ? err.message : "Failed to delete learning space"
       );
     }
   }
@@ -376,23 +342,14 @@ export default function CoursesPage() {
       <header className="flex flex-wrap items-center justify-between gap-4 border-b border-stone-200 pb-4">
         <div>
           <h1 className="text-2xl font-bold">
-            Courses &amp; Knowledge Base
+            Library
           </h1>
 
           <p className="text-sm text-stone-600">
-            Create and organize your courses, topics, and linked concepts.
+            Create and organize your learning spaces, topics, and linked concepts.
           </p>
         </div>
 
-        {hasToken && (
-          <button
-            type="button"
-            onClick={handleLogout}
-            className="rounded-lg border border-stone-300 px-3 py-1.5 text-sm hover:bg-stone-100"
-          >
-            Sign Out
-          </button>
-        )}
       </header>
 
       {/* Error Message */}
@@ -409,61 +366,10 @@ export default function CoursesPage() {
       {/* Login */}
 
       {!hasToken ? (
-        <form
-          onSubmit={handleLogin}
-          className="max-w-md space-y-4 rounded-xl border border-stone-200 bg-white p-6 shadow-sm"
-        >
-          <h2 className="text-lg font-semibold">
-            Sign in to your workspace
-          </h2>
-
-          <div className="space-y-1">
-            <label
-              htmlFor="username"
-              className="block text-sm font-medium"
-            >
-              Username
-            </label>
-
-            <input
-              id="username"
-              type="text"
-              required
-              value={username}
-              onChange={(e) => setUsername(e.target.value)}
-              className="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm"
-            />
-          </div>
-
-          <div className="space-y-1">
-            <label
-              htmlFor="password"
-              className="block text-sm font-medium"
-            >
-              Password
-            </label>
-
-            <input
-              id="password"
-              type="password"
-              required
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              className="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm"
-            />
-          </div>
-
-          <button
-            type="submit"
-            disabled={authLoading}
-            className="rounded-lg bg-[#2F4F3E] px-4 py-2 text-sm font-medium text-white disabled:opacity-50"
-          >
-            {authLoading ? "Signing in..." : "Sign in"}
-          </button>
-        </form>
+        <Link className="account-action" href="/login">Sign in to open your library</Link>
       ) : loading ? (
         <p className="text-sm text-stone-600">
-          Loading courses...
+          Loading learning spaces...
         </p>
       ) : (
         <div className="grid gap-6 md:grid-cols-3">
@@ -475,7 +381,7 @@ export default function CoursesPage() {
           <section className="space-y-4 rounded-xl border border-stone-200 bg-white p-4">
 
             <h2 className="font-semibold">
-              Courses ({courses.length})
+              Learning spaces ({courses.length})
             </h2>
 
             {/* Create Course Form */}
@@ -485,13 +391,13 @@ export default function CoursesPage() {
               className="space-y-2 rounded-lg border border-stone-200 bg-[#FAF7F2] p-3 text-sm"
             >
               <div className="font-medium text-stone-800">
-                New Course
+                New learning space
               </div>
 
               <input
                 type="text"
                 required
-                placeholder="Course title (e.g., Operating Systems)"
+                placeholder="Name (e.g., Italian or Photography)"
                 value={courseTitle}
                 onChange={(e) => setCourseTitle(e.target.value)}
                 className="w-full rounded border border-stone-300 bg-white px-2.5 py-1.5"
@@ -510,7 +416,7 @@ export default function CoursesPage() {
                 disabled={creatingCourse}
                 className="rounded bg-[#2F4F3E] px-3 py-1.5 text-xs font-medium text-white disabled:opacity-50"
               >
-                {creatingCourse ? "Creating..." : "Create Course"}
+                {creatingCourse ? "Creating..." : "Create space"}
               </button>
             </form>
 
@@ -518,7 +424,7 @@ export default function CoursesPage() {
 
             {courses.length === 0 ? (
               <p className="text-sm text-stone-500">
-                No courses yet. Create your first course above.
+                Create your first learning space above.
               </p>
             ) : (
               <ul className="space-y-2">
@@ -611,11 +517,11 @@ export default function CoursesPage() {
 
             {!selectedCourseId ? (
               <p className="text-sm text-stone-500">
-                Select or create a course first.
+                Select or create a learning space first.
               </p>
             ) : topics.length === 0 ? (
               <p className="text-sm text-stone-500">
-                No topics in this course yet.
+                No topics in this learning space yet.
               </p>
             ) : (
               <ul className="space-y-2">

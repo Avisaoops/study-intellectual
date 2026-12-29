@@ -152,14 +152,14 @@ export default function KnowledgeGraphPage() {
         <div>
           <h1 className="text-2xl font-bold">Knowledge Graph</h1>
           <p className="text-sm text-neutral-600">
-            Visualize and connect concepts across your courses.
+            Visualize and connect concepts across your learning spaces.
           </p>
         </div>
         <Link
           href="/courses"
           className="rounded border px-3 py-1.5 text-sm hover:bg-neutral-100"
         >
-          Back to Courses
+          Back to Library
         </Link>
       </header>
 
@@ -178,7 +178,7 @@ export default function KnowledgeGraphPage() {
             Sign in to access your study materials.
           </p>
           <Link
-            href="/courses"
+            href="/login"
             className="inline-block rounded bg-neutral-900 px-4 py-2 text-white"
           >
             Go to Sign In

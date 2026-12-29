@@ -193,3 +193,194 @@ body:has(.study-nav[data-theme=dark]) { background:var(--paper); color:var(--ink
   .study-nav .brand { font-size:16px }
 }
 @media(prefers-reduced-motion:reduce) { .flip-inner { transition:none } }
+
+/* Study Grove */
+:root {
+  --rail:clamp(210px,18vw,280px); --scene:url('/grove-botanical.webp');
+  --display:Georgia,"Times New Roman",serif; --cta:#234d2b; --cta-text:#fffef5;
+  --paper:#fbf7ee; --surface:#fffaf1; --line:#d5d9c4; --tint:#e1e9d1; --ink:#23351f;
+  --accent:#46733e;
+}
+:root:has(.study-nav[data-small=true]) { --rail:76px }
+:root:has(.study-nav[data-style="1"]) {
+  --scene:url('/grove-academia.webp'); --paper:#f7ecdb; --surface:#fff6e8;
+  --ink:#432216; --forest:#753928; --accent:#944720; --line:#d9bfa0; --soft:#ecd7be; --tint:#f0d9bd; --cta:#793923;
+}
+:root:has(.study-nav[data-style="1"][data-theme=dark]) {
+  --paper:#180e0b; --surface:#25150f; --soft:#382018; --ink:#ffeace; --muted:#d6bfa6;
+  --line:#714a31; --tint:#51231d; --forest:#824330; --accent:#e8b359;
+  --cta:linear-gradient(#f4cd7d,#cd8f36); --cta-text:#301607;
+}
+:root:has(.study-nav[data-style="2"]) {
+  --scene:url('/grove-minimal.webp'); --display:system-ui,sans-serif; --paper:#f9fbfe;
+  --surface:#fff; --ink:#14213b; --line:#d6dfef; --soft:#edf3fb; --tint:#dceaff;
+  --forest:#275cc0; --accent:#2f67cb; --cta:#265bb8; --muted:#505f75;
+}
+:root:has(.study-nav[data-style="2"][data-theme=dark]) {
+  --paper:#101725; --surface:#182335; --ink:#eef3ff; --line:#374760; --soft:#202f49; --tint:#263d63; --accent:#91baff; --muted:#becbe2;
+}
+body:has(.grove-side) { background:var(--paper); color:var(--ink); padding-left:var(--rail) }
+nav.study-nav { background:var(--paper); border:0 }
+.study-nav button { display:inline-grid; place-items:center; width:36px; height:36px; font-size:16px }
+.grove-side { position:fixed; z-index:65; inset:0 auto 0 0; width:var(--rail); overflow:auto; background:var(--paper); border-right:1px solid var(--line); padding:26px 14px; display:flex; flex-direction:column; gap:7px; color:var(--ink); font:19px var(--display) }
+.grove-side a { display:flex; align-items:center; gap:15px; padding:14px 16px; border-radius:12px }
+.grove-side a:hover,.grove-side [aria-current] { background:var(--tint) }
+.grove-side [aria-current] { box-shadow:inset 3px 0 var(--accent) }
+.grove-side svg { flex:none }
+.grove-side .grove-name { font:clamp(25px,2.1vw,36px) var(--display); letter-spacing:-.05em; flex-direction:column; gap:5px; padding:0 0 24px; margin-bottom:12px }
+.grove-name svg { color:var(--accent) }
+.grove-side .account-link { margin-top:auto; border-top:1px solid var(--line) }
+.grove-top { display:flex; align-items:center; gap:12px; max-width:76rem; margin:auto; padding:18px 28px 0; color:var(--ink); font:22px var(--display) }
+.grove-top select { margin-left:auto; background:var(--surface); padding:9px 16px; border:1px solid var(--line); font:17px var(--display); border-radius:12px; color:var(--ink) }
+.grove-top strong,.study-nav button.veil { display:none }
+.study-nav~main.mx-auto { max-width:76rem; padding:24px 28px 60px }
+.study-nav~main.mx-auto :is(h1,h2,h3) { font-family:var(--display) }
+.study-nav~main.mx-auto .study-tools a { background:var(--surface) }
+.study-nav~main.mx-auto [class*="text-[#285643]"] { color:var(--accent) }
+.study-nav~main.mx-auto [class*="bg-[#FAF7F2]"] { background:var(--soft) }
+.study-nav~main:not(.mx-auto) { background-color:var(--paper) }
+.grove-hero { padding:clamp(32px,4.4vw,74px) 4%; border-radius:22px; background:linear-gradient(90deg,var(--paper) 0%,color-mix(in srgb,var(--paper) 87%,transparent) 25%,transparent 68%),var(--scene) right 52% / cover no-repeat; box-shadow:inset 0 0 0 1px var(--line); font-family:var(--display) }
+.grove-hero h1 { font-size:clamp(34px,4vw,65px); font-weight:600; line-height:1.12; max-width:72%; text-shadow:0 1px 9px var(--paper) }
+.grove-hero p { font-size:clamp(18px,1.8vw,28px); font-style:italic; margin:11px 0 28px; text-shadow:0 1px 8px var(--paper); max-width:65% }
+.grove-hero a,.grove-modal button[type=submit] { display:inline-flex; align-items:center; gap:13px; padding:14px 28px; background:var(--cta); color:var(--cta-text); font-size:20px; font-weight:600; border-radius:40px }
+.grove-hero a:hover { filter:brightness(1.13) }
+.grove-grid { display:grid; grid-template-columns:1.55fr 1fr; gap:20px; font:18px var(--display) }
+.grove-box,.grove-modal { border-radius:18px; padding:clamp(18px,2vw,32px); background:var(--surface); border:1px solid var(--line); color:var(--ink); min-width:0 }
+.grove-box header,.plan-row,.plan-row label,.goal-line,.grove-modal footer { display:flex; align-items:center; gap:13px }
+.grove-box header { justify-content:space-between; margin-bottom:18px }
+main.mx-auto .grove-grid .grove-box h2 { font:600 clamp(21px,2.15vw,34px)/1.2 var(--display); letter-spacing:-.035em }
+.grove-box header button,.plan-row button { color:var(--muted); font-size:16px; min-width:28px; min-height:32px }
+.grove-box button:hover { color:var(--accent); text-decoration:underline }
+.tasks { grid-row:span 2; display:flex; flex-direction:column }
+.tasks progress { height:9px; margin-bottom:12px }
+.empty-plan { margin:auto 0; padding:30px 0; color:var(--muted) }
+.empty-plan p { color:var(--ink); font-size:22px; margin-bottom:6px }
+.plan-row { padding:14px 0; border-bottom:1px solid var(--line) }
+.plan-row label,.plan-row>bdi { flex:1; cursor:pointer }
+.plan-row small { white-space:nowrap; color:var(--muted) }
+.plan-row input { width:21px; height:21px; flex:none }
+.plan-row input:checked+bdi { text-decoration:line-through; color:var(--muted) }
+.plan-row time { text-align:center; font-size:14px; padding:5px; min-width:55px; border-radius:10px; background:var(--tint) }
+.plan-row time strong { display:block; font-size:21px }
+.add-task { background:var(--tint); padding:10px 16px; border-radius:12px; align-self:start; margin-top:16px }
+.goal-line { font-size:clamp(19px,1.75vw,28px); justify-content:space-evenly }
+.goal-line small { display:block; margin-top:6px; font:13px system-ui; color:var(--muted) }
+.grove-ring { width:clamp(90px,8vw,140px); aspect-ratio:1; border-radius:50%; padding:10px; flex:none }
+.grove-ring span { display:grid; place-items:center; width:100%; height:100%; background:var(--surface); border-radius:50%; font-weight:bold }
+.grove-modal { margin:auto; width:min(390px,94vw) }
+.grove-modal::backdrop { background:#151c1899 }
+.grove-modal form,.grove-modal label { display:grid; gap:14px }
+.grove-modal footer { justify-content:end }
+.grove-modal button[type=submit] { font-size:16px; padding:10px 22px }
+[data-style="2"] .grove-side { font-size:16px }
+[data-style="2"]~main .grove-hero p { font-style:normal }
+[data-style="2"]~main .grove-hero a { border-radius:12px }
+[data-style="2"]~main .grove-grid { font-size:16px }
+@media(min-width:901px){
+  [data-small=true] .grove-side a { justify-content:center; padding-inline:0 }
+  [data-small=true] .grove-side span { display:none }
+}
+@media(max-width:1100px){
+  .grove-grid { grid-template-columns:1.25fr 1fr; gap:14px }
+  .grove-hero { background-size:cover,cover }
+}
+@media(max-width:900px){
+  body:has(.grove-side) { padding:0 }
+  .grove-side { display:none; width:240px }
+  [data-open=true] .grove-side { display:flex }
+  .study-nav[data-open=true] button.veil { display:block; position:fixed; inset:0; width:100%; height:100%; background:#1118; z-index:61 }
+}
+@media(max-width:700px){
+  .study-nav~main.mx-auto,.grove-top { padding:14px }
+  .grove-top { gap:5px; font-size:17px; padding-bottom:0 }
+  .grove-top strong { display:block; letter-spacing:-.04em }
+  .grove-top time { display:none }
+  .grove-top select { max-width:36vw; padding:8px 4px; font-size:14px }
+  .grove-grid { display:flex; flex-direction:column }
+  .grove-hero { padding:25px 20px 135px; background:linear-gradient(var(--paper) calc(100% - 165px),transparent calc(100% - 65px)),var(--scene) right bottom / auto 175px no-repeat }
+  .grove-hero :is(h1,p) { max-width:none }
+  .grove-hero p { margin-bottom:16px }
+  .grove-hero a { font-size:16px; padding:11px 20px }
+  .plan-row { gap:8px; font-size:16px }
+  .empty-plan { padding:14px 0 }
+}
+@media(prefers-reduced-motion:no-preference) {
+  .grove-side,.grove-box,.study-nav,.grove-top select,body { transition:background-color .2s,color .2s }
+}
+
+/* Account and onboarding */
+.account-wait { display:grid; place-content:center; min-height:100vh; text-align:center; gap:20px; font:22px var(--display) }
+.save-error { position:fixed; bottom:20px; left:50%; transform:translateX(-50%); z-index:90; padding:16px; border-radius:14px; background:var(--ink); color:var(--paper); width:min(440px,92vw) }
+.save-error button { text-decoration:underline }
+.access-box,.preferences fieldset,.preferences details { background:var(--surface); border:1px solid var(--line); border-radius:22px }
+.access-box { display:grid; grid-template-columns:42% 1fr; overflow:hidden; max-width:920px; margin:4vh auto; box-shadow:0 12px 45px #2518000a }
+.account-scene { background:linear-gradient(180deg,var(--paper),transparent 40%),var(--scene) 76% center / cover; text-align:center; padding-top:42px; font:34px var(--display); letter-spacing:-.04em }
+.account-scene span { color:var(--ink); text-shadow:0 0 8px var(--paper) }
+.access-box form { padding:clamp(24px,4vw,55px) }
+.account-page form,.preferences,.preferences fieldset:not([hidden]) { display:grid; gap:18px; min-width:0 }
+.account-page fieldset[hidden] { display:none }
+.account-page form label { display:grid; gap:7px; color:var(--ink); font-size:14px; font-weight:550; min-width:0 }
+.account-page label.check,.preferences footer,.photo-row { display:flex; align-items:center; gap:12px; flex-wrap:wrap }
+.account-page .check input { width:18px; height:18px }
+.account-page input:not([type=checkbox]) { min-width:0; width:100%; font-weight:400 }
+.account-page small { color:var(--accent); text-transform:uppercase; font:600 11px system-ui; letter-spacing:.16em }
+main.account-page h1 { font-size:clamp(32px,3.8vw,50px); line-height:1.12; color:var(--ink); margin:0 }
+.account-page p,.account-page [role=status] { font-size:14px; color:var(--muted) }
+.account-page p a,.sign-out,.photo-row button { color:var(--accent); text-decoration:underline; text-underline-offset:4px }
+.account-page [role=alert] { padding:12px; background:var(--soft); border-left:3px solid #ca6852; color:var(--ink) }
+.account-action { display:inline-block; background:var(--cta); color:var(--cta-text); font-size:16px; padding:13px 22px; border-radius:14px; font-weight:600 }
+.account-action:hover { filter:brightness(1.09) }
+.preferences { max-width:780px; margin:20px auto }
+.preferences header { display:grid; gap:12px; margin-bottom:8px }
+.preferences fieldset,.preferences details { padding:clamp(18px,3vw,32px) }
+.preferences details form { margin-top:20px }
+.preferences summary { cursor:pointer; font:21px var(--display) }
+.portrait { background:var(--tint) center/cover; display:grid; place-items:center; flex:none; width:76px; height:76px; border-radius:50%; font:32px var(--display); color:var(--ink) }
+.photo-row label { flex:1; min-width:160px }
+.photo-row input::file-selector-button { cursor:pointer; background:var(--soft); padding:7px; margin-right:12px; border-radius:9px }
+.field-pair,.theme-choices { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px }
+.theme-choices { grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px }
+.theme-choices button { border:1px solid var(--line); border-radius:14px; padding:6px 6px 10px; font:16px var(--display) }
+.theme-choices button span { display:block; height:86px; background:75% center/cover; border-radius:10px; margin-bottom:10px }
+.theme-choices [aria-pressed=true] { outline:2px solid var(--accent); background:var(--tint) }
+.sign-out { justify-self:start; margin-bottom:32px }
+@media(max-width:710px) {
+  .access-box,.field-pair { grid-template-columns:1fr }
+  .access-box,.preferences { margin:0 auto 34px }
+  .account-scene { padding:24px 0 62px; background-position:center,75% 50% }
+  .theme-choices { gap:6px }
+  .theme-choices button { font-size:13px }
+  .theme-choices button span { height:60px }
+  .photo-row label { flex-basis:100% }
+}
+
+/* Learning paths */
+.account-page .interest-list { display:flex; flex-wrap:wrap; gap:9px }
+.account-page .interest-list label { display:flex; align-items:center; gap:8px; padding:10px 14px; cursor:pointer; border-radius:24px; border:1px solid var(--line); background:var(--paper) }
+.account-page .interest-list label:has(:checked) { background:var(--tint); border-color:var(--accent) }
+.account-page .interest-list input { flex:none; width:15px; height:15px }
+.path-banner { padding:20px 24px; border-radius:18px; border:1px solid var(--line); display:flex; gap:18px; flex-wrap:wrap; align-items:center; background:linear-gradient(115deg,var(--tint),var(--surface)) }
+.path-banner>div:first-child { flex:1 1 210px }
+.path-banner>div:nth-child(2) { width:130px; font-size:14px }
+.path-banner p,.paths p,.path-card small,.next-up { display:block; font:14px/1.5 system-ui; color:var(--muted) }
+.path-banner small { font:600 11px system-ui; color:var(--accent); text-transform:uppercase; letter-spacing:.12em }
+.path-banner span,.path-item a,.next-up { color:var(--accent); font-weight:600 }
+.path-banner progress,.path-stats progress { margin-top:8px }
+.next-up { margin-top:18px }
+.path-card { scroll-margin-top:15px }
+.path-card header { flex-wrap:wrap; gap:12px }
+.path-card header h2 { font-size:28px!important }
+.path-stats,.path-actions,.path-sections .add-task { font:14px system-ui }
+.path-actions { display:flex; gap:14px; color:var(--muted) }
+.path-actions button:hover,.path-item a:hover { text-decoration:underline }
+.path-sections { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr)); gap:14px; margin-top:22px }
+.path-sections section { padding:18px; border-radius:14px; background:var(--paper); min-width:0 }
+.path-item { font-size:15px; padding:15px 0; border-bottom:1px solid var(--line) }
+.path-item label { display:flex; align-items:baseline; gap:10px; cursor:pointer }
+.path-item input:checked+span { color:var(--muted); text-decoration:line-through }
+.path-item .path-actions { margin-top:8px; font-size:12px }
+.path-item small { font-size:12px }
+.path-item a { text-decoration:underline; text-underline-offset:3px }
+.paths dialog input { width:100% }
+.grove-side { gap:3px }
+.grove-side a:not(.grove-name) { font-size:clamp(15px,1.3vw,19px); padding:13px 10px; gap:11px }

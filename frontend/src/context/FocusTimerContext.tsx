@@ -1,6 +1,7 @@
 
 "use client";
 
+import {useAccount} from "@/context/Account";
 import React, {
   createContext,
   useCallback,
@@ -116,6 +117,8 @@ export function FocusTimerProvider({
 }) {
   const [isHydrated, setIsHydrated] = useState(false);
 
+  const {profile,loading}=useAccount();
+  const storageKey=STORAGE_KEY+(profile?":"+profile.user_id:"");
   const [todayKey, setTodayKey] = useState("");
 
   const [mode, setMode] = useState<TimerMode>("focus");
@@ -213,9 +216,10 @@ export function FocusTimerProvider({
 
   // 3. Hydrate from localStorage on client mount
   useEffect(() => {
+    if (loading) return;
     const restore = window.requestAnimationFrame(() => {
       try {
-        const raw = window.localStorage.getItem(STORAGE_KEY);
+        const raw = window.localStorage.getItem(storageKey);
 
         if (raw) {
           const saved: PersistedTimerState = JSON.parse(raw);
@@ -272,7 +276,7 @@ export function FocusTimerProvider({
       }
     });
     return () => window.cancelAnimationFrame(restore);
-  }, [handleSessionExpired]);
+  }, [handleSessionExpired, storageKey, loading]);
 
   // 4. Persist state to localStorage
   useEffect(() => {
@@ -290,14 +294,14 @@ export function FocusTimerProvider({
 
     try {
       window.localStorage.setItem(
-        STORAGE_KEY,
+        storageKey,
         JSON.stringify(snapshot)
       );
     } catch {
       // Ignore storage quota errors
     }
   }, [
-    isHydrated,
+    isHydrated, storageKey,
     mode,
     durations,
     status,

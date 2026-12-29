@@ -242,7 +242,7 @@ export default function QuizzesPage() {
             Sign in to access your study materials.
           </p>
           <Link
-            href="/courses"
+            href="/login"
             className="inline-block rounded-lg bg-[#2F4F3E] px-4 py-2 text-white"
           >
             Go to Sign In

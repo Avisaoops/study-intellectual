@@ -1,3 +1,4 @@
+from . import workspace
 
 from django.urls import path
 from .views import (
@@ -9,6 +10,10 @@ from .views import (
 )
 
 urlpatterns = [
+    path("register/", workspace.register),
+    path("workspace/", workspace.workspace),
+    path("password/", workspace.change_password),
+    path("sign-out/", workspace.sign_out),
     path('me/', current_user, name='current_user'),
     path('login/', APILoginView.as_view(), name='api_login'),
     path('logout/', APILogoutView.as_view(), name='api_logout'),

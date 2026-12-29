@@ -3,13 +3,14 @@ import { FloatingFocusTimer } from "@/components/FloatingFocusTimer";
 import type { Metadata } from "next";
 import "./globals.css";
 
+import {AccountProvider} from "@/context/Account";
 import { Navbar } from "@/components/Navbar";
 import { FocusTimerProvider } from "@/context/FocusTimerContext";
 import { FocusSanctuaryProvider } from "@/context/FocusSanctuaryContext";
 
 export const metadata: Metadata = {
-  title: "Study Intellectual",
-  description: "Focused study workspace, courses, and knowledge graph",
+  title: "Study Grove",
+  description: "Personal learning paths, focus sessions and practice",
 };
 
 export default function RootLayout({
@@ -20,6 +21,7 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body className="min-h-screen bg-[#FAF7F2] text-stone-900 antialiased">
+        <AccountProvider>
         <FocusTimerProvider>
           <FocusSanctuaryProvider>
             <Navbar />
@@ -27,6 +29,7 @@ export default function RootLayout({
             <FloatingFocusTimer />
           </FocusSanctuaryProvider>
         </FocusTimerProvider>
+        </AccountProvider>
       </body>
     </html>
   );

@@ -1,5 +1,8 @@
 "use client";
 
+import { Today } from "@/components/Today";
+import {useAccount} from "@/context/Account";
+
 import { useStudyData } from "@/lib/useStudyData";
 
 import React, { useCallback, useState } from "react";
@@ -16,6 +19,8 @@ import {
 } from "@/lib/api";
 
 export default function DashboardPage() {
+  const {profile}=useAccount();
+  const name=profile?.display_name || profile?.username || "";
   const [courses, setCourses] = useState<CourseDTO[]>([]);
   const [dueCards, setDueCards] = useState<FlashcardDTO[]>([]);
   const [attempts, setAttempts] = useState<QuizAttemptDTO[]>([]);
@@ -34,7 +39,9 @@ export default function DashboardPage() {
                 flashcardsApi.list(true),
                 quizzesApi.listAttempts(),
                 aiTutorApi.listConversations(),
+
               ]);
+
       setCourses(courseList);
       setDueCards(dueList);
       setAttempts(attemptList);
@@ -60,7 +67,7 @@ export default function DashboardPage() {
       : null;
 
   const tools = [
-    ["/courses", "Courses", "Organize topics and concepts", courses.length + (courses.length === 1 ? " course" : " courses"), "M3 4q5-1 9 2 4-3 9-2v15q-5-1-9 2-4-3-9-2ZM12 6v15"],
+    ["/courses", "Learning spaces", "Organize topics and concepts", courses.length + (courses.length === 1 ? " space" : " spaces"), "M3 4q5-1 9 2 4-3 9-2v15q-5-1-9 2-4-3-9-2ZM12 6v15"],
     ["/flashcards", "Flashcards", "Review what you’ve learned", dueCards.length + " due now", "M3 8h16v13H3zM6 4h16v13M7 13h8M7 16h5"],
     ["/quizzes", "Quizzes", "Test your understanding", averageQuizScore === null ? "No attempts yet" : averageQuizScore + "% average", "M5 3h14v18H5zM8 11l3 3 5-6M9 17h6"],
     ["/ai-tutor", "Study tutor", "Talk through a concept", sessions.length + (sessions.length === 1 ? " session" : " sessions"), "M3 4h18v13H9l-6 4ZM7 9h10M7 12h6"],
@@ -68,23 +75,11 @@ export default function DashboardPage() {
 
   return (
     <main className="mx-auto max-w-6xl space-y-7 p-6">
-      <section className="study-hero">
-        <p>Study Intellectual</p>
-        <h1>{hasToken ? "Welcome back" : "Your study space"}</h1>
-        <div>{hasToken && dueCards.length > 0
-          ? `You have ${dueCards.length} ${dueCards.length === 1 ? "card" : "cards"} ready for review.`
-          : "Pick a topic, set a timer, and settle in."}</div>
-        <div className="hero-links">
-          <Link href="/focus">Open Focus <span aria-hidden="true">→</span></Link>
-          <Link href={!hasToken ? "/courses" : dueCards.length ? "/flashcards" : "/courses"}>
-            {!hasToken ? "Sign in" : dueCards.length ? "Review cards" : "My courses"}
-          </Link>
-        </div>
-      </section>
+      <Today name={name}/>
       {error && <p role="alert" className="text-red-800">{error}</p>}
-      <section>
+      <section id="practice">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-          <h2 className="study-title">Study tools</h2>
+          <h2 className="study-title">Practice &amp; library</h2>
           <Link href="/knowledge-graph" className="text-sm font-medium text-[#285643] hover:underline">Knowledge graph →</Link>
         </div>
         <div className="study-tools">

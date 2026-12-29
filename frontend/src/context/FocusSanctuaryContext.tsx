@@ -1,5 +1,6 @@
 "use client";
 
+import {useAccount} from "@/context/Account";
 import React, {
   createContext,
   useCallback,
@@ -23,6 +24,7 @@ export type AmbientSoundType = "off" | "gentle_rain" | "warm_drone";
 export interface FocusTodo {
   id: string;
   text: string;
+  minutes?: number;
   completed: boolean;
 }
 
@@ -54,7 +56,7 @@ interface FocusSanctuaryContextValue {
   replaceCustomImage: (id: string, file: File) => void;
   removeCustomImage: (id: string) => void;
   clearUploadError: () => void;
-  addTodo: (text: string) => void;
+  addTodo: (text: string, minutes?: number) => void;
   toggleTodo: (id: string) => void;
   deleteTodo: (id: string) => void;
 }
@@ -71,6 +73,8 @@ export function FocusSanctuaryProvider({
 }: {
   children: React.ReactNode;
 }) {
+  const {profile,save,loading}=useAccount();
+  const storageKey=SANCTUARY_STORAGE_KEY+(profile?":"+profile.user_id:"");
   const [isHydrated, setIsHydrated] = useState(false);
   const [customItems, setCustomItems] = useState<MotivationItem[]>([]);
   const [selectedImageId, setSelectedImageId] = useState<string>(
@@ -78,16 +82,22 @@ export function FocusSanctuaryProvider({
   );
   const [imageDisplayMode, setImageDisplayMode] =
     useState<ImageDisplayMode>("card");
-  const [sanctuaryTheme, setSanctuaryTheme] =
+  const [guestTheme, setGuestTheme] =
     useState<SanctuaryTheme>("light");
   const [quoteIndex, setQuoteIndex] = useState<number>(0);
   const [ambientSound, setAmbientSound] = useState<AmbientSoundType>("off");
-  const [todos, setTodos] = useState<FocusTodo[]>([
+  const [guestTodos, setGuestTodos] = useState<FocusTodo[]>([
     { id: "todo-1", text: "Review key concepts for today", completed: false },
     { id: "todo-2", text: "Complete one distraction-free focus block", completed: false },
   ]);
   const [uploadError, setUploadError] = useState<string | null>(null);
 
+  const sanctuaryTheme=profile?(profile.dark?"dark":"light"):guestTheme;
+  const todos=profile?profile.tasks:guestTodos;
+  function setSanctuaryTheme(theme:SanctuaryTheme){
+    if(profile)void save({dark:theme==="dark"});
+    else setGuestTheme(theme);
+  }
   // Audio nodes for optional subtle Web Audio ambient sound
   const audioNodesRef = useRef<{
     ctx: AudioContext | null;
@@ -96,9 +106,10 @@ export function FocusSanctuaryProvider({
 
   // Hydrate from localStorage
   useEffect(() => {
+    if (loading) return;
     const restore = window.requestAnimationFrame(() => {
       try {
-        const raw = window.localStorage.getItem(SANCTUARY_STORAGE_KEY);
+        const raw = window.localStorage.getItem(storageKey);
         if (raw) {
           const parsed: PersistedSanctuaryState = JSON.parse(raw);
           if (Array.isArray(parsed.customItems)) {
@@ -111,7 +122,7 @@ export function FocusSanctuaryProvider({
             setImageDisplayMode(parsed.imageDisplayMode);
           }
           if (parsed.sanctuaryTheme) {
-            setSanctuaryTheme(parsed.sanctuaryTheme);
+            setGuestTheme(parsed.sanctuaryTheme);
           }
           if (typeof parsed.quoteIndex === "number") {
             setQuoteIndex(parsed.quoteIndex % STUDY_QUOTES.length);
@@ -120,7 +131,7 @@ export function FocusSanctuaryProvider({
             setAmbientSound(parsed.ambientSound);
           }
           if (Array.isArray(parsed.todos)) {
-            setTodos(parsed.todos);
+            setGuestTodos(parsed.todos);
           }
         }
       } catch {
@@ -130,7 +141,7 @@ export function FocusSanctuaryProvider({
       }
     });
     return () => window.cancelAnimationFrame(restore);
-  }, []);
+  }, [storageKey, loading]);
 
   // Persist to localStorage
   useEffect(() => {
@@ -142,11 +153,11 @@ export function FocusSanctuaryProvider({
       sanctuaryTheme,
       quoteIndex,
       ambientSound,
-      todos,
+      todos:guestTodos,
     };
     try {
       window.localStorage.setItem(
-        SANCTUARY_STORAGE_KEY,
+        storageKey,
         JSON.stringify(snapshot)
       );
     } catch {
@@ -163,7 +174,7 @@ export function FocusSanctuaryProvider({
     sanctuaryTheme,
     quoteIndex,
     ambientSound,
-    todos,
+    guestTodos,storageKey,
   ]);
 
   // Manage optional ambient audio
@@ -359,26 +370,17 @@ export function FocusSanctuaryProvider({
     setUploadError(null);
   }, []);
 
-  const addTodo = useCallback((text: string) => {
-    const trimmed = text.trim();
-    if (!trimmed) return;
-    setTodos((prev) => [
-      ...prev,
-      { id: `todo-${Date.now()}`, text: trimmed, completed: false },
-    ]);
-  }, []);
-
-  const toggleTodo = useCallback((id: string) => {
-    setTodos((prev) =>
-      prev.map((todo) =>
-        todo.id === id ? { ...todo, completed: !todo.completed } : todo
-      )
-    );
-  }, []);
-
-  const deleteTodo = useCallback((id: string) => {
-    setTodos((prev) => prev.filter((todo) => todo.id !== id));
-  }, []);
+  function setTasks(tasks:FocusTodo[]){
+    if(profile) void save({tasks});
+    else setGuestTodos(tasks);
+  }
+  function addTodo(text:string,minutes?:number) {
+    if(text.trim())setTasks([...todos,{id:"todo-"+Date.now(),text:text.trim(),minutes,completed:false}]);
+  }
+  function toggleTodo(id:string){
+    setTasks(todos.map(t=>t.id===id?{...t,completed:!t.completed}:t));
+  }
+  function deleteTodo(id:string){setTasks(todos.filter(t=>t.id!==id))}
 
   return (
     <FocusSanctuaryContext.Provider
