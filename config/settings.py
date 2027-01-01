@@ -225,3 +225,5 @@ REST_FRAMEWORK = {
 
 # Private uploads are served through authenticated API views only.
 MEDIA_ROOT = BASE_DIR / "media"
+
+STATIC_ROOT = BASE_DIR / "staticfiles"

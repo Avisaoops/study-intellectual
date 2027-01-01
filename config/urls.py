@@ -15,6 +15,7 @@ Including another URLconf
     2. Add a URL to urlpatterns:  path('blog/', include('blog.urls'))
 """
 from django.contrib import admin
+from .health import ready
 from django.urls import path, include
 from django.shortcuts import redirect
 from rest_framework.authtoken.views import obtain_auth_token
@@ -25,6 +26,7 @@ def home_redirect(request):
     return redirect('login')
 
 urlpatterns = [
+    path("api/health/", ready),
     path('admin/', admin.site.urls),
     
     path('', home_redirect, name='home'),

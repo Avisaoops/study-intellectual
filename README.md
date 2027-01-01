@@ -1,5 +1,7 @@
 # Study Grove
 
+[Docker setup and Windows walkthrough](docker/README.md)
+
 A decoupled study and active-recall platform built with **Django REST Framework** and **Next.js (App Router)**. It combines structured course and concept hierarchies, a knowledge graph, timed focus sessions, SM-2 spaced-repetition flashcards, auto-graded quizzes, and a rule-based Study Tutor.
 
 ---

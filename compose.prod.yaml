@@ -1,0 +1,18 @@
+# Overlay for a local production rehearsal. Keep the loopback binding.
+services:
+  db:
+    restart: unless-stopped
+  backend:
+    build:
+      target: production
+    environment:
+      DEBUG: "False"
+    develop: !reset null
+    restart: unless-stopped
+  frontend:
+    build:
+      target: production
+    develop: !reset null
+    restart: unless-stopped
+  gateway:
+    restart: unless-stopped

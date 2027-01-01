@@ -49,3 +49,33 @@ jobs:
       - run: npm run lint
       - run: node --test src/lib/*.test.mjs
       - run: npm run build
+
+  containers:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      GROVE_SECRET_KEY: disposable-key-for-isolated-ci-only
+      GROVE_DB_PASSWORD: disposable-password-for-isolated-ci-only
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate Compose and build development images
+        run: |
+          docker compose config --quiet
+          docker compose build backend frontend
+      - name: Build and start production containers
+        run: docker compose -f compose.yaml -f compose.prod.yaml up -d --build --wait --wait-timeout 240
+      - name: Check routing, migrations and runtime users
+        run: |
+          curl -fsS http://127.0.0.1:8080/api/health/ | grep -q '"ready": true'
+          curl -fsS http://127.0.0.1:8080/login -o /dev/null
+          curl -fsS http://127.0.0.1:8080/static/admin/css/base.css -o /dev/null
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8080/media/private)" = 404
+          docker compose exec -T backend python manage.py migrate --check
+          docker compose exec -T backend test -w /app/media
+          for service in frontend backend gateway; do
+            test "$(docker compose exec -T "$service" id -u)" != 0
+          done
+      - if: failure()
+        run: docker compose logs --tail=80
+      - if: always()
+        run: docker compose down --volumes
